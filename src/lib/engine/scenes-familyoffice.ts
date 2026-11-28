@@ -8,11 +8,14 @@
  */
 
 import { clamp01, easeOutCubic, springTo } from './easing';
-import { PALETTE, TONE, card, chip, rgba, roundRect, setFont, paintBg, scenePlate, chapterFamily, CAPTION_ZONE_TOP, TYPE_FLOOR, FONT_DISPLAY, FONT_UI, glowBlob, toneRoom, deskRule, valuePlaneFor, setRoomLook, roomInk, LINE_WEIGHTS } from './theme';
+import { PALETTE, TONE, card, chip, rgba, roundRect, setFont, paintBg, scenePlate, chapterFamily, CAPTION_ZONE_TOP, TYPE_FLOOR, FONT_DISPLAY, FONT_UI, glowBlob, toneRoom, deskRule, valuePlaneFor, setRoomLook, roomInk, LINE_WEIGHTS, deskPlate } from './theme';
 import { kMotifs, lightRays, sparkles, impactRing, microShake, drawSeal3D, drawLadder3D } from './effects';
 import { SceneCtx } from './scene-context';
 import { Stickman, POSES, blendPose, accentPulse, take, walkIn } from './stickman';
 import { drawStickmanV2, talkAt } from './stickman-v2';
+// U2 (review B5/B6 — the presenter in the room): hostSmall is the shared
+// side-host staging (gesture cycles, contact verbs, sentence-keyed poses).
+import { hostSmall } from './scenes-data';
 import { registerRect, registerText } from './collision';
 
 
@@ -24,7 +27,7 @@ function bg(g: SceneCtx, plate?: 'up' | 'down' | 'gold' | 'neutral', furniture =
 }
 
 /** headline in the display serif — the film's title voice. */
-function headline(g: SceneCtx, text: string, x: number, y: number, size = 58, maxW?: number): void {
+function headline(g: SceneCtx, text: string, x: number, y: number, size = 58, maxW?: number, ink?: string): void {
   const { ctx } = g;
   setFont(ctx, size, 700, FONT_DISPLAY);
   let s = size;
@@ -33,7 +36,7 @@ function headline(g: SceneCtx, text: string, x: number, y: number, size = 58, ma
     s -= 2;
     setFont(ctx, s, 700, FONT_DISPLAY);
   }
-  ctx.fillStyle = PALETTE.inkDeep;
+  ctx.fillStyle = ink ?? PALETTE.inkDeep; // U5: on-plate callers pass the paper ink
   ctx.textAlign = 'center';
   ctx.fillText(text, x, y);
   registerText(`headline:${text.slice(0, 18)}`, x - ctx.measureText(text).width / 2, y - s, ctx.measureText(text).width, s * 1.15);
@@ -75,6 +78,12 @@ const arrive = (t: number, at: number, dur = 520): number => clamp01((t - at) / 
 export function archegosFallScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'down');
+  // U5 (review B1/B3 — the cold open's feed frame): the ruin lands on THE
+  // LOSS LEDGER — a wide ivory base plate under the fallen tower (the
+  // frame's one bright mass at the phone gate; the collapse frame read as
+  // a dark void with 1% bright pixels). The counter, rule and label stay
+  // on the wall above; the correction chip pins onto the desk.
+  deskPlate(ctx, 340, 640, 1240, 150, { rules: 2 });
   const cx = W * 0.5;
   const big = String(g.s.big ?? '$20,000,000,000');
   const label = String(g.s.label ?? 'gone in 48 hours');
@@ -223,6 +232,8 @@ export function archegosFallScene(g: SceneCtx): void {
 export function companyReframeScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'neutral', false);
+  // U5 (review B3 — the sparse room): the answer statement sits on the LEDGER LEAF
+  deskPlate(ctx, 280, H * 0.44, 1360, H * 0.28, { rules: 2 });
   const a = clamp01(t / 500);
   ctx.save();
   ctx.globalAlpha = a;
@@ -253,7 +264,7 @@ export function companyReframeScene(g: SceneCtx): void {
     ctx.translate(W * 0.5, H * 0.52);
     ctx.scale(0.92 + sp * 0.08, 0.92 + sp * 0.08);
     ctx.translate(-W * 0.5, -H * 0.52);
-    headline(g, String(g.s.big), W * 0.5, H * 0.52, 84);
+    headline(g, String(g.s.big), W * 0.5, H * 0.52, 84, undefined, PALETTE.cardInk); // U5: on the ledger leaf
     // the brass rule
     ctx.strokeStyle = rgba(PALETTE.gold, 0.9);
     ctx.lineWidth = 4;
@@ -262,7 +273,7 @@ export function companyReframeScene(g: SceneCtx): void {
     ctx.lineTo(W * 0.66, H * 0.57);
     ctx.stroke();
     setFont(ctx, 38, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.cardInkSoft; // U5: on the ledger leaf
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.sub), W * 0.5, H * 0.63);
     ctx.restore();
@@ -293,11 +304,11 @@ export function orgChartScene(g: SceneCtx): void {
     ctx.translate(-(bx + bw / 2), -(by + bh / 2));
     card(ctx, bx, by, bw, bh, { r: 16 });
     // the number tab
-    ctx.fillStyle = rgba(PALETTE.gold, 0.9);
+    ctx.fillStyle = rgba(PALETTE.goldDeep, 0.9);
     roundRect(ctx, bx, by, 8, bh, 4);
     ctx.fill();
     setFont(ctx, 44, 700, FONT_UI);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'center';
     ctx.fillText(b.toUpperCase(), bx + bw / 2, by + bh / 2 + 16);
     registerRect(`org-${b}`, bx, by, bw, bh);
@@ -349,7 +360,7 @@ export function secChecklistScene(g: SceneCtx): void {
     ctx.stroke();
     // the text
     setFont(ctx, 38, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'left';
     ctx.fillText(it.text, scx + 70, iy + ih / 2 + 13);
     registerRect(`sec-${it.n}`, scx + 60, iy, cw - 190, ih);
@@ -381,7 +392,7 @@ export function boundaryLineScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     ctx.fillText(c.label, c.x, H * 0.34 + 110);
     setFont(ctx, 32, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.cardInkSoft;
     ctx.fillText(c.sub, c.x, H * 0.34 + 160);
     registerRect(`camp-${c.label}`, c.x - cw / 2, H * 0.34, cw, ch);
     ctx.restore();
@@ -392,7 +403,7 @@ export function boundaryLineScene(g: SceneCtx): void {
   if (bp > 0) {
     const bx = W * 0.5;
     ctx.save();
-    ctx.strokeStyle = rgba(PALETTE.gold, 0.9);
+    ctx.strokeStyle = rgba(PALETTE.goldDeep, 0.9);
     ctx.lineWidth = 6;
     ctx.setLineDash([26, 18]);
     ctx.beginPath();
@@ -412,7 +423,7 @@ export function boundaryLineScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = cpA;
     setFont(ctx, 36, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.ink; // U1 audit: WALL caption — flip reverted
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.caption), W / 2, H * 0.82);
     ctx.restore();
@@ -449,11 +460,11 @@ export function fourJobsScene(g: SceneCtx): void {
     ctx.fillText(j.n, W * 0.5 - cw / 2 + 50, jy + 74);
     // the title + sub
     setFont(ctx, 42, 700, FONT_UI);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'left';
     ctx.fillText(j.title, W * 0.5 - cw / 2 + 160, jy + 52);
     setFont(ctx, 30, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.cardInkSoft;
     ctx.fillText(j.sub, W * 0.5 - cw / 2 + 160, jy + 94);
     registerRect(`job-${j.n}`, W * 0.5 - cw / 2, jy, cw, jh);
     ctx.restore();
@@ -485,7 +496,7 @@ export function valueGapScene(g: SceneCtx): void {
       if (ip <= 0) return;
       ctx.globalAlpha = ap * ip;
       setFont(ctx, 32, 600, FONT_UI);
-      ctx.fillStyle = PALETTE.ink;
+      ctx.fillStyle = PALETTE.cardInk;
       ctx.fillText(it, c.x, H * 0.28 + 140 + i * 60);
     });
     registerRect(`vgap-${ci}`, c.x - cw / 2, H * 0.28, cw, ch);
@@ -499,12 +510,12 @@ export function valueGapScene(g: SceneCtx): void {
     ctx.fillStyle = rgba(PALETTE.goldWash, 0.95);
     roundRect(ctx, W / 2 - kw / 2, H * 0.72, kw, 84, 14);
     ctx.fill();
-    ctx.strokeStyle = rgba(PALETTE.gold, 0.6);
+    ctx.strokeStyle = rgba(PALETTE.gold, 0.6); // U1 audit: dark goldWash banner — bright brass border restored
     ctx.lineWidth = 2.5;
     roundRect(ctx, W / 2 - kw / 2, H * 0.72, kw, 84, 14);
     ctx.stroke();
     setFont(ctx, 36, 700, FONT_UI);
-    ctx.fillStyle = PALETTE.goldDisplay;
+    ctx.fillStyle = PALETTE.goldDisplay; // U1 audit: dark banner keeps its display gold
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.kicker), W / 2, H * 0.72 + 54);
     registerRect('vgap-kicker', W / 2 - kw / 2, H * 0.72, kw, 84);
@@ -526,6 +537,19 @@ export function costTableScene(g: SceneCtx): void {
   bg(g, 'down', false);
   headline(g, String(g.s.title), W * 0.5, H * 0.13, 50);
   const rows = g.s.rows as { aum: string; cost: string; note?: string; tone: string }[];
+  // U2 (review B5/B6): THE READER — the presenter in the room with the
+  // table, palm planted on the plate's right edge (contact verb), the
+  // sentence-keyed gesture cycle carrying him through the read.
+  {
+    const hA = arrive(t, 1600);
+    if (hA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = hA;
+      hostSmall(g, 1740, 'present', 21, H * 0.66, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+        undefined, undefined, { x: 1612, y: 480, hand: 'palm' }, 'left', true);
+      ctx.restore();
+    }
+  }
   const cw = 1280;
   const hh = 92;
   const rh = 104;
@@ -534,11 +558,11 @@ export function costTableScene(g: SceneCtx): void {
   card(ctx, W / 2 - cw / 2, y0, cw, hh + rows.length * rh + 40, { r: 20 });
   // the header row
   ctx.save();
-  ctx.fillStyle = rgba(PALETTE.gold, 0.14);
+  ctx.fillStyle = rgba(PALETTE.goldDeep, 0.14);
   roundRect(ctx, W / 2 - cw / 2 + 20, y0 + 20, cw - 40, hh, 10);
   ctx.fill();
   setFont(ctx, 34, 700, FONT_UI);
-  ctx.fillStyle = PALETTE.goldInk;
+  ctx.fillStyle = PALETTE.goldDeep;
   ctx.textAlign = 'left';
   ctx.fillText('OFFICE AUM', W / 2 - cw / 2 + 60, y0 + 20 + hh / 2 + 12);
   ctx.textAlign = 'right';
@@ -565,7 +589,7 @@ export function costTableScene(g: SceneCtx): void {
       ctx.fill();
     }
     setFont(ctx, 42, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'left';
     ctx.fillText(r.aum, W / 2 - cw / 2 + 60, ry + rh / 2 + 6);
     // the cost — copper for the low rows (cost hurts), emerald above $1B
@@ -599,8 +623,22 @@ export function costTableScene(g: SceneCtx): void {
 export function costCurveScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'down');
+  // U5 (review B3 — the sparse room): the cost curve draws on the CHART DESK
+  deskPlate(ctx, 260, H * 0.18, 1420, H * 0.60, { rules: 4 });
   headline(g, String(g.s.title), W * 0.5, H * 0.13, 50);
   const pts = g.s.points as [number, number][];
+  // U2 (review B5/B6): THE ANALYST — at the chart desk's right end, palm on
+  // the curve's landing zone (contact verb), reading the cost bend.
+  {
+    const hA = arrive(t, 1800);
+    if (hA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = hA;
+      hostSmall(g, 1780, 'present', 22, H * 0.74, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+        undefined, undefined, { x: 1702, y: 520, hand: 'palm' }, 'left', true);
+      ctx.restore();
+    }
+  }
   const marks = (g.s.marks ?? []) as { at: number; label: string; tone: string }[];
   const band = g.s.band as { from: number; to: number; label: string };
   // plot geometry
@@ -727,6 +765,8 @@ export function costCurveScene(g: SceneCtx): void {
 export function personnelBarScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'down');
+  // U5 (review B3 — the sparse room): the personnel bars stand on the LEDGER DESK
+  deskPlate(ctx, 240, H * 0.28, 1440, H * 0.46, { rules: 3 });
   headline(g, String(g.s.title), W * 0.5, H * 0.15, 50);
   const pct = Number(g.s.pct ?? 65);
   // the great bar — a single horizontal bar, copper fill for personnel
@@ -831,6 +871,8 @@ export function thresholdZonesScene(g: SceneCtx): void {
 export function fragmentationTaxScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'down');
+  // U5 (review B3 — the sparse room): the fragmentation web rides the LEDGER DESK
+  deskPlate(ctx, 320, H * 0.18, 1280, H * 0.42, { rules: 4 });
   headline(g, String(g.s.title), W * 0.5, H * 0.14, 52);
   const nodes = g.s.nodes as string[];
   // the scattered nodes — placed deliberately apart, thin dashed links
@@ -919,6 +961,8 @@ export function fragmentationTaxScene(g: SceneCtx): void {
 export function scaleBalanceScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'neutral');
+  // U5 (review B3 — the sparse room): the balance beam stands on the LEDGER DESK
+  deskPlate(ctx, 460, H * 0.50, 1000, H * 0.24, { rules: 2 });
   // the beam balance
   const cx = W / 2, cy = H * 0.34;
   // the pillar
@@ -1011,7 +1055,21 @@ export function scaleBalanceScene(g: SceneCtx): void {
 export function bessemerTimelineScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'gold');
+  // U5 (review B3 — the sparse room): the timeline rides the LEDGER LEAF
+  deskPlate(ctx, 200, H * 0.34, 1520, H * 0.40, { rules: 3 });
   const focus = Number(g.s.focus ?? 1907);
+  // U2 (review B5/B6): THE HISTORIAN — at the timeline's right end, palm on
+  // the leaf's edge beside the last node (contact verb).
+  {
+    const hA = arrive(t, 1800);
+    if (hA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = hA;
+      hostSmall(g, 1760, 'present', 26, H * 0.72, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+        undefined, undefined, { x: 1692, y: 540, hand: 'palm' }, 'left', true);
+      ctx.restore();
+    }
+  }
   const years = [
     { y: 1907, label: 'SFO founded', sub: 'Henry Phipps Jr.\nCarnegie Steel money', tone: 'gold' },
     { y: 1974, label: 'opened to other families', sub: 'the multi-family office\nwhich it remains today', tone: 'up' },
@@ -1051,16 +1109,16 @@ export function bessemerTimelineScene(g: SceneCtx): void {
     const above = i % 2 === 0;
     const yy = above ? ty - 120 : ty + 60;
     setFont(ctx, isFocus ? 84 : 62, 700, FONT_DISPLAY);
-    ctx.fillStyle = isFocus ? PALETTE.goldDisplay : PALETTE.ink;
+    ctx.fillStyle = isFocus ? PALETTE.goldDeep : PALETTE.cardInk; // U5: on-plate ramps
     ctx.textAlign = 'center';
     ctx.fillText(String(yr.y), nx, yy + (isFocus ? 0 : 40));
     // the label + sub
     setFont(ctx, 32, 700, FONT_UI);
-    ctx.fillStyle = isFocus ? PALETTE.ink : PALETTE.inkSoft;
+    ctx.fillStyle = isFocus ? PALETTE.cardInk : PALETTE.cardInkSoft; // U5
     ctx.fillText(yr.label, nx, above ? yy - 76 : yy + 100);
     if (isFocus) {
       setFont(ctx, 28, 600, FONT_UI);
-      ctx.fillStyle = PALETTE.inkSoft;
+      ctx.fillStyle = PALETTE.cardInkSoft; // U5
       const lines = yr.sub.split('\n');
       lines.forEach((ln, li) => ctx.fillText(ln, nx, above ? yy + 46 + li * 40 : yy + 150 + li * 40));
     }
@@ -1107,7 +1165,7 @@ export function mfoModelScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     ctx.fillText(st.big, sx, H * 0.345);
     setFont(ctx, 28, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.cardInkSoft;
     ctx.fillText(st.label, sx, H * 0.395);
     registerRect(`mfo-stat-${i}`, sx - 220, H * 0.26, 440, 190);
     ctx.restore();
@@ -1130,7 +1188,7 @@ export function mfoModelScene(g: SceneCtx): void {
     ctx.lineTo(gx + 34, gy + 2);
     ctx.stroke();
     setFont(ctx, 32, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.ink; // U1 audit: WALL text — the codemod's cardInk flip reverted (no plate under these rows)
     ctx.textAlign = 'left';
     ctx.fillText(gt, gx + 56, gy + 26);
     registerText(`mfo-get-${i}`, gx, gy, 420, 44);
@@ -1141,7 +1199,7 @@ export function mfoModelScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = kA;
     setFont(ctx, 36, 700, FONT_UI);
-    ctx.fillStyle = PALETTE.goldDisplay;
+    ctx.fillStyle = PALETTE.goldDisplay; // U1 audit: WALL kicker — display gold restored
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.kicker), W / 2, H * 0.80);
     ctx.restore();
@@ -1153,7 +1211,12 @@ export function tradeoffListScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'neutral');
   headline(g, String(g.s.title), W * 0.5, H * 0.14, 52);
+  // U5 (review B3 — the sparse room): the rows land on the LEDGER LEAF —
+  // one large ivory mass that carries the frame at the phone gate (the
+  // scene measured 13.3% content area against the 18% floor).
   const items = g.s.items as { n: string; text: string; tone: string; bold?: boolean }[];
+  const leafH = Math.max(H * 0.34, 110 + items.length * 130);
+  deskPlate(ctx, 340, H * 0.22, 1240, leafH, { rules: items.length });
   items.forEach((it, i) => {
     const ap = arrive(t, 500 + i * 800);
     if (ap <= 0) return;
@@ -1171,12 +1234,12 @@ export function tradeoffListScene(g: SceneCtx): void {
     ctx.arc(W * 0.24, iy + 40, 30, 0, Math.PI * 2);
     ctx.stroke();
     setFont(ctx, 36, 700, FONT_DISPLAY);
-    ctx.fillStyle = PALETTE.downVivid;
+    ctx.fillStyle = PALETTE.down;
     ctx.textAlign = 'center';
     ctx.fillText(it.n, W * 0.24, iy + 52);
     // the text
     setFont(ctx, it.bold ? 38 : 34, it.bold ? 700 : 600, FONT_UI);
-    ctx.fillStyle = it.bold ? PALETTE.inkDeep : PALETTE.ink;
+    ctx.fillStyle = it.bold ? PALETTE.cardInk : PALETTE.cardInkSoft;
     ctx.textAlign = 'left';
     ctx.fillText(it.text, W * 0.24 + 70, iy + 52);
     const tw2 = ctx.measureText(it.text).width;
@@ -1216,6 +1279,8 @@ export function tradeoffListScene(g: SceneCtx): void {
 export function vfoAssemblyScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'neutral', false);
+  // U5 (review B3 — the sparse room): the assembly happens on the LEDGER DESK
+  deskPlate(ctx, 280, H * 0.24, 1360, H * 0.42, { rules: 4 });
   // phase 1: the SFO blocks (0-1.6s) — solid, staffed
   // phase 2: they dissolve into functions (1.6-2.6s)
   // phase 3: reassemble as the network (2.6s+)
@@ -1231,7 +1296,7 @@ export function vfoAssemblyScene(g: SceneCtx): void {
     ctx.globalAlpha = ap * (1 - disP);
     card(ctx, sx - 80, sy, 160, 90, { r: 10 });
     setFont(ctx, 28, 700, FONT_UI);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'center';
     ctx.fillText(s.toUpperCase(), sx, sy + 56);
     ctx.restore();
@@ -1296,7 +1361,7 @@ export function vfoAssemblyScene(g: SceneCtx): void {
   ctx.globalAlpha = tA;
   headline(g, String(g.s.title), W * 0.5, H * 0.16, 56);
   setFont(ctx, 34, 600, FONT_UI);
-  ctx.fillStyle = PALETTE.inkSoft;
+  ctx.fillStyle = PALETTE.inkSoft; // U1 audit: WALL sub — flip reverted
   ctx.textAlign = 'center';
   ctx.fillText(String(g.s.sub), W * 0.5, H * 0.76);
   ctx.restore();
@@ -1409,6 +1474,8 @@ export function vfoNetworkScene(g: SceneCtx): void {
 export function adoptionJumpScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'up');
+  // U5 (review B3 — the sparse room): the adoption bars leap off the LEDGER DESK
+  deskPlate(ctx, 380, H * 0.30, 1160, H * 0.44, { rules: 3 });
   headline(g, String(g.s.title), W * 0.5, H * 0.14, 50);
   const from = g.s.from as { label: string; pct: number };
   const to = g.s.to as { label: string; pct: number };
@@ -1502,6 +1569,19 @@ export function decisionLadderScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'up', false);
   const focus = Number(g.s.focus ?? 0);
+  // U2 (review B5/B6): THE GUIDE — beside the 3D ladder at the frame's
+  // left, palm on the bottom tier card's left edge (contact verb), the
+  // tiers rising beside him.
+  {
+    const hA = arrive(t, 1800);
+    if (hA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = hA;
+      hostSmall(g, 260, 'present', 23, H * 0.72, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+        undefined, undefined, { x: 858, y: 700, hand: 'palm' }, 'right', true);
+      ctx.restore();
+    }
+  }
   const tiers = [
     { n: '1', range: '$5M–$15M', name: 'the coordinated advisor network', time: '5–10 hrs/mo · you are the quarterback', cost: '0.5% – 0.8%', tone: 'up' },
     { n: '2', range: '$15M–$50M', name: 'the professionally coordinated VFO', time: '2–5 hrs/mo · hire the quarterback', cost: '0.6% – 1.25%', tone: 'up' },
@@ -1541,16 +1621,16 @@ export function decisionLadderScene(g: SceneCtx): void {
     card(ctx, cx0, cy, cwF, chh, { r: 14, tint: isFocus ? rgba(tn.main, 0.10) : undefined });
     // the tier number
     setFont(ctx, 50, 700, FONT_DISPLAY);
-    ctx.fillStyle = isFocus ? tn.main : rgba(PALETTE.inkFaint, 0.9);
+    ctx.fillStyle = isFocus ? tn.main : rgba(PALETTE.cardInkFaint, 0.9);
     ctx.textAlign = 'left';
     ctx.fillText(tier.n, cx0 + 34, cy + 74);
     // the range
     setFont(ctx, 40, 700, FONT_UI);
-    ctx.fillStyle = isFocus ? PALETTE.inkDeep : PALETTE.ink;
+    ctx.fillStyle = isFocus ? PALETTE.cardInk : PALETTE.cardInk;
     ctx.fillText(tier.range, cx0 + 96, cy + 50);
     // the name
     setFont(ctx, isFocus ? 34 : 28, 600, FONT_UI);
-    ctx.fillStyle = isFocus ? PALETTE.goldDisplay : PALETTE.inkSoft;
+    ctx.fillStyle = isFocus ? PALETTE.goldDeep : PALETTE.cardInkSoft;
     ctx.fillText(tier.name, cx0 + 96, cy + 92);
     // the cost tab (focused only) — right rail, clear of the name
     if (isFocus) {
@@ -1581,7 +1661,7 @@ export function decisionLadderScene(g: SceneCtx): void {
       roundRect(ctx, W * 0.06, dy, dw, 96, 12);
       ctx.stroke();
       setFont(ctx, 27, 600, FONT_UI);
-      ctx.fillStyle = PALETTE.ink;
+      ctx.fillStyle = PALETTE.ink; // U1 audit: chipBg DARK band — ivory text restored
       ctx.textAlign = 'center';
       // wrap the time line to fit the 560 band
       const words = String(ftier.time).split(' ');
@@ -1635,7 +1715,7 @@ export function complexityVsScene(g: SceneCtx): void {
       if (ip <= 0) return;
       ctx.globalAlpha = ap * ip;
       setFont(ctx, 32, 600, FONT_UI);
-      ctx.fillStyle = PALETTE.ink;
+      ctx.fillStyle = PALETTE.cardInk;
       ctx.fillText(it, c.x, H * 0.24 + 136 + i * 62);
     });
     registerRect(`cx-${ci}`, c.x - cw / 2, H * 0.24, cw, ch);
@@ -1648,7 +1728,7 @@ export function complexityVsScene(g: SceneCtx): void {
     ctx.globalAlpha = vA;
     drawSeal3D(ctx, W / 2, H * 0.40, 46, 1, t, false);
     setFont(ctx, 34, 700, FONT_DISPLAY);
-    ctx.fillStyle = PALETTE.goldDisplay;
+    ctx.fillStyle = PALETTE.goldDisplay; // U1 audit: WALL seal mark — display gold restored
     ctx.textAlign = 'center';
     ctx.fillText('VS', W / 2, H * 0.40 + 14);
     ctx.restore();
@@ -1658,7 +1738,7 @@ export function complexityVsScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = kA;
     setFont(ctx, 36, 700, FONT_UI);
-    ctx.fillStyle = PALETTE.goldDisplay;
+    ctx.fillStyle = PALETTE.goldDisplay; // U1 audit: WALL kicker — display gold restored
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.kicker), W / 2, H * 0.80);
     ctx.restore();
@@ -1694,7 +1774,7 @@ export function coinvestDefScene(g: SceneCtx): void {
       if (ip <= 0) return;
       ctx.globalAlpha = ap * ip;
       setFont(ctx, 34, 600, FONT_UI);
-      ctx.fillStyle = PALETTE.ink;
+      ctx.fillStyle = PALETTE.cardInk;
       ctx.fillText(it, c.x, H * 0.20 + 150 + i * 64);
     });
     registerRect(`cidef-${ci}`, c.x - cw / 2, H * 0.20, cw, ch);
@@ -1708,7 +1788,7 @@ export function coinvestDefScene(g: SceneCtx): void {
     const ax0 = W * 0.42, ax1 = W * 0.58;
     const ay = H * 0.42;
     const ap2 = clamp01((t - 2600) / 500);
-    ctx.strokeStyle = rgba(PALETTE.gold, 0.9);
+    ctx.strokeStyle = rgba(PALETTE.gold, 0.9); // U1 audit: WALL arrow — bright brass restored
     ctx.lineWidth = 6;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -1721,7 +1801,7 @@ export function coinvestDefScene(g: SceneCtx): void {
       ctx.lineTo(ax1 - 16, ay - 16);
       ctx.lineTo(ax1 - 16, ay + 16);
       ctx.closePath();
-      ctx.fillStyle = PALETTE.goldDisplay;
+      ctx.fillStyle = PALETTE.gold; // U1 audit: WALL arrowhead — bright brass restored
       ctx.fill();
     }
     ctx.restore();
@@ -1784,7 +1864,7 @@ export function directShiftScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     ctx.fillText(stat.big, sx, H * 0.375);
     setFont(ctx, 26, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.cardInkSoft;
     ctx.fillText(stat.label, sx, H * 0.435);
     registerRect('dshift-stat', sx - 220, H * 0.26, 440, 210);
     ctx.restore();
@@ -1794,7 +1874,7 @@ export function directShiftScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = kA;
     setFont(ctx, 36, 700, FONT_UI);
-    ctx.fillStyle = PALETTE.goldDisplay;
+    ctx.fillStyle = PALETTE.goldDisplay; // U1 audit: WALL kicker — display gold restored
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.kicker), W / 2, H * 0.80);
     ctx.restore();
@@ -1811,6 +1891,12 @@ export function spvRingfenceScene(g: SceneCtx): void {
   bg(g, 'gold', false);
   headline(g, String(g.s.title), W * 0.5, H * 0.13, 50);
   const cx = W * 0.42, cy = H * 0.50;
+  // U5 (review B3/B4 — the sparse room): the ringfence stands on a LEDGER
+  // LEAF — the ivory base plate that grounds the diagram and carries the
+  // frame's bright mass at the phone gate (the scene measured 7.0%
+  // content area against the 18% floor). The vault outside the fence
+  // stays on the wall — outside means outside.
+  deskPlate(ctx, 470, H * 0.30, 660, H * 0.435, { rules: 4 });
   // THE RINGFENCE — a dashed brass box with corner posts
   const fw = 520, fh = 340;
   const fp = clamp01((t - 700) / 900);
@@ -1858,11 +1944,11 @@ export function spvRingfenceScene(g: SceneCtx): void {
     ctx.globalAlpha = dealA;
     card(ctx, cx - 140, cy - 80, 280, 160, { r: 14 });
     setFont(ctx, 40, 700, FONT_UI);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'center';
     ctx.fillText('THE DEAL', cx, cy - 20);
     setFont(ctx, 30, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.cardInkSoft;
     ctx.fillText('the company', cx, cy + 28);
     registerRect('spv-deal', cx - 140, cy - 80, 280, 160);
     ctx.restore();
@@ -1914,7 +2000,7 @@ export function spvRingfenceScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     ctx.fillText('YOUR OTHER ASSETS', sx, sy + 108);
     setFont(ctx, 26, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.inkSoft; // U1 audit: WALL sub-label — flip reverted
     ctx.fillText(String(g.s.outside), sx, sy + 148);
     ctx.restore();
   }
@@ -1924,7 +2010,7 @@ export function spvRingfenceScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = inA;
     setFont(ctx, 28, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.goldInk;
+    ctx.fillStyle = PALETTE.goldDeep;
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.inside), cx, cy + fh / 2 + 54);
     ctx.restore();
@@ -1939,7 +2025,7 @@ export function spvRingfenceScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.costs), W / 2, H * 0.80);
     setFont(ctx, 28, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkFaint;
+    ctx.fillStyle = PALETTE.cardInkFaint;
     ctx.fillText(String(g.s.kicker), W / 2, H * 0.85);
     ctx.restore();
   }
@@ -1948,6 +2034,18 @@ export function spvRingfenceScene(g: SceneCtx): void {
 /** THREE WAYS — single-deal SPV / club deal / sidecar. */
 export function threeWaysScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
+  // U2 (review B5/B6): THE COUNSEL — right of the three columns, palm on
+  // the third column's plate edge (contact verb), facing the set.
+  {
+    const hA = arrive(t, 1600);
+    if (hA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = hA;
+      hostSmall(g, 1770, 'present', 24, H * 0.66, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+        undefined, undefined, { x: 1666, y: 430, hand: 'palm' }, 'left', true);
+      ctx.restore();
+    }
+  }
   bg(g, 'up');
   const focus = Number(g.s.focus ?? 0);
   const ways = [
@@ -1982,16 +2080,16 @@ export function threeWaysScene(g: SceneCtx): void {
     card(ctx, wx - cwid / 2, wy, cwid, chg, { r: 18, tint: isFocus ? rgba(tn.main, 0.10) : undefined });
     // the number
     setFont(ctx, 44, 700, FONT_DISPLAY);
-    ctx.fillStyle = isFocus ? tn.main : rgba(PALETTE.inkFaint, 0.8);
+    ctx.fillStyle = isFocus ? tn.main : rgba(PALETTE.cardInkFaint, 0.8);
     ctx.textAlign = 'center';
     ctx.fillText(w.n, wx, wy + 64);
     // the name
     setFont(ctx, 34, 700, FONT_UI);
-    ctx.fillStyle = isFocus ? PALETTE.inkDeep : PALETTE.inkSoft;
+    ctx.fillStyle = isFocus ? PALETTE.cardInk : PALETTE.cardInkSoft;
     ctx.fillText(w.name, wx, wy + 116);
     // the tag
     setFont(ctx, 26, 600, FONT_UI);
-    ctx.fillStyle = isFocus ? PALETTE.goldDisplay : PALETTE.inkFaint;
+    ctx.fillStyle = isFocus ? PALETTE.goldDeep : PALETTE.cardInkFaint;
     ctx.fillText(w.tag, wx, wy + 156);
     // the rows (focused only)
     if (isFocus) {
@@ -2001,11 +2099,11 @@ export function threeWaysScene(g: SceneCtx): void {
         ctx.globalAlpha = ap * rp;
         const ry = wy + 210 + ri * 66;
         setFont(ctx, 24, 600, FONT_UI);
-        ctx.fillStyle = PALETTE.inkFaint;
+        ctx.fillStyle = PALETTE.cardInkFaint;
         ctx.textAlign = 'left';
         ctx.fillText(r[0].toUpperCase(), wx - cwid / 2 + 36, ry);
         setFont(ctx, 27, 700, FONT_UI);
-        ctx.fillStyle = PALETTE.ink;
+        ctx.fillStyle = PALETTE.cardInk;
         ctx.textAlign = 'left';
         ctx.fillText(r[1], wx - cwid / 2 + 36, ry + 32);
       });
@@ -2027,6 +2125,18 @@ export function trapdoorListScene(g: SceneCtx): void {
     { n: '04', name: 'FOLLOW-ON OBLIGATIONS', line: 'deals need rescue capital.', sub: 'no second check → your first check gets diluted — or worse', tone: 'down' },
   ];
   headline(g, 'THE TRAPDOOR', W * 0.5, H * 0.12, 52);
+  // U2 (review B5/B6): THE WARNER — beside the trapdoors, palm on the right
+  // column's top card (contact verb), facing the four ways down.
+  {
+    const hA = arrive(t, 1800);
+    if (hA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = hA;
+      hostSmall(g, 1700, 'present', 25, H * 0.66, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+        undefined, undefined, { x: 1438, y: 400, hand: 'palm' }, 'left', true);
+      ctx.restore();
+    }
+  }
   traps.forEach((tr, i) => {
     const row = Math.floor(i / 2), col = i % 2;
     const ap = arrive(t, 500 + i * 500);
@@ -2042,16 +2152,16 @@ export function trapdoorListScene(g: SceneCtx): void {
     card(ctx, tx - cwid / 2, ty, cwid, chg, { r: 16, tint: rgba(tn.main, isFocus ? 0.12 : 0.05) });
     // the trapdoor numeral
     setFont(ctx, 46, 700, FONT_DISPLAY);
-    ctx.fillStyle = isFocus ? tn.vivid ?? tn.main : rgba(PALETTE.inkFaint, 0.85);
+    ctx.fillStyle = isFocus ? tn.vivid ?? tn.main : rgba(PALETTE.cardInkFaint, 0.85);
     ctx.textAlign = 'left';
     ctx.fillText(tr.n, tx - cwid / 2 + 30, ty + 60);
     // the name
     setFont(ctx, 32, 700, FONT_UI);
-    ctx.fillStyle = isFocus ? PALETTE.inkDeep : PALETTE.ink;
+    ctx.fillStyle = isFocus ? PALETTE.cardInk : PALETTE.cardInk;
     ctx.fillText(tr.name, tx - cwid / 2 + 100, ty + 58);
     // the line
     setFont(ctx, 27, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.cardInkSoft;
     const words = tr.line.split(' ');
     let ln = '';
     let lny = ty + 106;
@@ -2065,7 +2175,7 @@ export function trapdoorListScene(g: SceneCtx): void {
     ctx.fillText(ln, tx - cwid / 2 + 34, lny);
     // the sub
     setFont(ctx, 24, 600, FONT_UI);
-    ctx.fillStyle = isFocus ? tn.vivid ?? tn.main : PALETTE.inkFaint;
+    ctx.fillStyle = isFocus ? tn.vivid ?? tn.main : PALETTE.cardInkFaint;
     ctx.fillText(tr.sub, tx - cwid / 2 + 34, ty + chg - 22);
     registerRect(`trap-${tr.n}`, tx - cwid / 2, ty, cwid, chg);
     ctx.restore();
@@ -2080,8 +2190,22 @@ export function trapdoorListScene(g: SceneCtx): void {
 export function vintageChartScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'down');
+  // U5 (review B3 — the sparse room): the vintage bars draw on the LEDGER LEAF
+  deskPlate(ctx, 420, H * 0.26, 1080, H * 0.46, { rules: 3 });
   headline(g, String(g.s.title), W * 0.5, H * 0.14, 50);
   const bars = g.s.bars as { label: string; value: number; tag?: string; tone: string }[];
+  // U2 (review B5/B6): THE STRATEGIST — left of the vintages, palm on the
+  // first bar's edge (contact verb), reading the vintage sweep.
+  {
+    const hA = arrive(t, 1600);
+    if (hA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = hA;
+      hostSmall(g, 330, 'present', 27, H * 0.70, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+        undefined, undefined, { x: 642, y: 560, hand: 'palm' }, 'right', true);
+      ctx.restore();
+    }
+  }
   const maxV = 20;
   const bh0 = H * 0.40;
   const byBase = H * 0.66;
@@ -2141,6 +2265,8 @@ export function vintageChartScene(g: SceneCtx): void {
 export function lockupVisualScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'down', false);
+  // U5 (review B3 — the sparse room): the lockup year-band rides the LEDGER LEAF
+  deskPlate(ctx, 240, H * 0.16, 1440, H * 0.60, { rules: 5 });
   headline(g, String(g.s.title), W * 0.5, H * 0.12, 52);
   // THE VAULT WALL — rows of small company blocks, 52% of them turning
   // copper (held >4 yrs)
@@ -2251,7 +2377,7 @@ export function recoveryStatsScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     ctx.fillText(st.big, sx, sy + 10);
     setFont(ctx, 28, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.cardInkSoft;
     ctx.fillText(st.label, sx, sy + 66);
     registerRect(`recov-${i}`, sx - 200, sy - 90, 400, 240);
     ctx.restore();
@@ -2261,7 +2387,7 @@ export function recoveryStatsScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = kA;
     setFont(ctx, 34, 700, FONT_UI);
-    ctx.fillStyle = PALETTE.goldDisplay;
+    ctx.fillStyle = PALETTE.goldDisplay; // U1 audit: WALL kicker — display gold restored
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.kicker), W / 2, H * 0.78);
     ctx.restore();
@@ -2294,7 +2420,7 @@ export function balancedScaleScene(g: SceneCtx): void {
       if (ip <= 0) return;
       ctx.globalAlpha = ap * ip;
       setFont(ctx, 36, 600, FONT_UI);
-      ctx.fillStyle = PALETTE.ink;
+      ctx.fillStyle = PALETTE.cardInk;
       ctx.fillText(it, c.x, H * 0.24 + 150 + i * 72);
     });
     registerRect(`bscale-${ci}`, c.x - cw / 2, H * 0.24, cw, ch);
@@ -2307,11 +2433,11 @@ export function balancedScaleScene(g: SceneCtx): void {
     ctx.globalAlpha = bA;
     drawSeal3D(ctx, W / 2, H * 0.42, 60, 1, t, false);
     setFont(ctx, 30, 700, FONT_UI);
-    ctx.fillStyle = PALETTE.goldDisplay;
+    ctx.fillStyle = PALETTE.goldDisplay; // U1 audit: WALL seal line — display gold restored
     ctx.textAlign = 'center';
     ctx.fillText('THE BALANCED READ', W / 2, H * 0.58);
     setFont(ctx, 28, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.inkSoft; // U1 audit: WALL sub — flip reverted
     ctx.fillText('a legitimate pillar — held to a higher bar', W / 2, H * 0.63);
     ctx.restore();
   }
@@ -2327,9 +2453,22 @@ export function governancePostmortemScene(g: SceneCtx): void {
   bg(g, 'down');
   headline(g, String(g.s.title), W * 0.5, H * 0.13, 52);
   const failures = g.s.failures as { n: string; text: string }[];
-  // the audit plate — styled as a legal exhibit
-  const cw = 1160, ch = 130 + failures.length * 86;
+  // U4 (review B7 — the ghost push): the exhibit plate narrows (1160 -> 1000)
+  // and the EXAMINER enters on the right — the reaction window at the beat's
+  // 0.7 now pushes toward a host who is actually in frame, reading the
+  // failures. He arrives at t=2000, settled before the push, facing the
+  // exhibit (look left), riding the beat's own talk envelope.
+  const cw = 1000, ch = 130 + failures.length * 86;
   card(ctx, W / 2 - cw / 2, H * 0.22, cw, ch, { r: 18 });
+  // THE EXAMINER — the host in the room with the post-mortem
+  if (t > 2000) {
+    const ep = clamp01((t - 2000) / 620);
+    drawStickmanV2(ctx, W * 0.868 - (1 - easeOutCubic(ep)) * 60, H * 0.72, 1.7, t, {
+      pose: Stickman.poseAt(t, { gesture: 'present', speaking: g.speaking, seed: 11 }),
+      alpha: ep,
+      look: -0.8,
+    }, 11);
+  }
   // the exhibit stamp
   const stA = arrive(t, 200);
   if (stA > 0.01) {
@@ -2372,7 +2511,7 @@ export function governancePostmortemScene(g: SceneCtx): void {
     }
     // the failure text
     setFont(ctx, 38, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'left';
     ctx.fillText(f.text, mx + 60, fy + 10);
     registerText(`pm-${f.n}`, mx + 50, fy - 26, cw - 220, 52);
@@ -2403,7 +2542,7 @@ export function governancePostmortemScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = kA;
     setFont(ctx, 30, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkFaint;
+    ctx.fillStyle = PALETTE.inkFaint; // U1 audit: WALL kicker — flip reverted
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.kicker), W / 2, H * 0.80);
     ctx.restore();
@@ -2434,7 +2573,7 @@ export function successionGapScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     ctx.fillText(st.big, sx, sy);
     setFont(ctx, 28, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.cardInkSoft;
     const words = st.label.split(' ');
     let ln = '';
     let lny = sy + 56;
@@ -2454,7 +2593,7 @@ export function successionGapScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = kA;
     setFont(ctx, 36, 700, FONT_UI);
-    ctx.fillStyle = PALETTE.goldDisplay;
+    ctx.fillStyle = PALETTE.goldDisplay; // U1 audit: WALL kicker — display gold restored
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.kicker), W / 2, H * 0.74);
     ctx.restore();
@@ -2507,7 +2646,7 @@ export function mythStrikeScene(g: SceneCtx): void {
   const cw = 1150;
   card(ctx, W / 2 - cw / 2, H * 0.38, cw, 70 + strikes.length * 76, { r: 18 });
   setFont(ctx, 30, 700, FONT_UI);
-  ctx.fillStyle = PALETTE.goldInk;
+  ctx.fillStyle = PALETTE.goldDeep;
   ctx.textAlign = 'center';
   ctx.fillText('THE CROSS-EXAMINATION', W / 2, H * 0.38 + 52);
   strikes.forEach((s, i) => {
@@ -2517,13 +2656,13 @@ export function mythStrikeScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = ap;
     // the bullet — a small brass seal
-    ctx.strokeStyle = rgba(PALETTE.gold, 0.9);
+    ctx.strokeStyle = rgba(PALETTE.goldDeep, 0.9);
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(W / 2 - cw / 2 + 80, sy, 12, 0, Math.PI * 2);
     ctx.stroke();
     setFont(ctx, 34, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'left';
     ctx.fillText(s, W / 2 - cw / 2 + 120, sy + 12);
     registerText(`strike-${i}`, W / 2 - cw / 2 + 110, sy - 24, cw - 200, 50);
@@ -2582,21 +2721,21 @@ export function pillarTrioScene(g: SceneCtx): void {
     ctx.fill();
     // the number
     setFont(ctx, 42, 700, FONT_DISPLAY);
-    ctx.fillStyle = isFocus ? tn.main : rgba(PALETTE.inkFaint, 0.85);
+    ctx.fillStyle = isFocus ? tn.main : rgba(PALETTE.cardInkFaint, 0.85);
     ctx.textAlign = 'center';
     ctx.fillText(p.n, px, py + 84);
     // the name
     setFont(ctx, isFocus ? 44 : 36, 700, FONT_UI);
-    ctx.fillStyle = isFocus ? PALETTE.inkDeep : PALETTE.inkSoft;
+    ctx.fillStyle = isFocus ? PALETTE.cardInk : PALETTE.cardInkSoft;
     ctx.fillText(p.name, px, py + 136);
     // the instrument
     setFont(ctx, isFocus ? 32 : 26, 600, FONT_UI);
-    ctx.fillStyle = isFocus ? PALETTE.goldDisplay : PALETTE.inkFaint;
+    ctx.fillStyle = isFocus ? PALETTE.goldDeep : PALETTE.cardInkFaint;
     ctx.fillText(p.inst, px, py + 178);
     // the body (focused only)
     if (isFocus) {
       setFont(ctx, 28, 600, FONT_UI);
-      ctx.fillStyle = PALETTE.inkSoft;
+      ctx.fillStyle = PALETTE.cardInkSoft;
       const words = p.body.split(' ');
       let ln = '';
       let lny = py + 232;
@@ -2631,6 +2770,8 @@ export function pillarTrioScene(g: SceneCtx): void {
 export function governanceCardScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'gold', false);
+  // U5 (review B3 — the sparse room): the charter items land on the LEDGER LEAF
+  deskPlate(ctx, 360, H * 0.30, 1200, H * 0.44, { rules: 4 });
   headline(g, String(g.s.title), W * 0.5, H * 0.20, 84);
   const items = g.s.items as string[];
   items.forEach((it, i) => {
@@ -2654,7 +2795,7 @@ export function governanceCardScene(g: SceneCtx): void {
     ctx.lineTo(W / 2 - 366, iy - 10);
     ctx.stroke();
     setFont(ctx, 42, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk; // U5: ink-on-paper on the ledger leaf
     ctx.textAlign = 'center';
     ctx.fillText(it, W / 2 + 40, iy + 14);
     registerText(`govcard-${i}`, W / 2 - 350, iy - 30, 750, 56);
@@ -2701,7 +2842,7 @@ export function enoughAnswerScene(g: SceneCtx): void {
       ctx.stroke();
     }
     setFont(ctx, 44, 700, FONT_DISPLAY);
-    ctx.fillStyle = PALETTE.inkDeep;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'left';
     ctx.fillText(r.range, W / 2 - cw / 2 + 60, ry + rh / 2 + 8);
     setFont(ctx, 34, 600, FONT_UI);
@@ -2718,6 +2859,8 @@ export function enoughAnswerScene(g: SceneCtx): void {
 export function complexityReframeScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'neutral', false);
+  // U5 (review B3 — the sparse room): the exhibit row rides the LEDGER DESK
+  deskPlate(ctx, 300, H * 0.56, 1320, H * 0.30, { rules: 2 });
   // NET WORTH — struck through
   const nwA = clamp01(t / 400);
   ctx.save();
@@ -2875,6 +3018,8 @@ export function playbookLadderScene(g: SceneCtx): void {
 export function bookendLineScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'neutral', false);
+  // U5 (review B3 — the sparse room): the bookend years sit on the LEDGER LEAF
+  deskPlate(ctx, 300, H * 0.30, 1320, H * 0.42, { rules: 3 });
   const left = g.s.left as { year: string; text: string; tone: string };
   const right = g.s.right as { year: string; text: string; tone: string };
   const sides = [
@@ -2896,7 +3041,7 @@ export function bookendLineScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     ctx.fillText(s.d.year, s.x, H * 0.42);
     setFont(ctx, 32, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk; // U5: ink-on-paper on the ledger leaf
     ctx.fillText(s.d.text, s.x, H * 0.49);
     registerText(`bookend-${i}`, s.x - 260, H * 0.42 - 120, 520, 200);
     ctx.restore();
@@ -2928,6 +3073,8 @@ export function bookendLineScene(g: SceneCtx): void {
 export function agendaStackScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'neutral');
+  // U5 (review B3 — the sparse room): the agenda rows land on the LEDGER LEAF
+  deskPlate(ctx, 340, H * 0.20, 1240, H * 0.52, { rules: 5 });
   headline(g, String(g.s.title), W * 0.5, H * 0.14, 56);
   const items = g.s.items as { n: string; text: string; tone: string }[];
   items.forEach((it, i) => {
@@ -2948,7 +3095,7 @@ export function agendaStackScene(g: SceneCtx): void {
     ctx.fillText(it.n, W * 0.26, iy + 66);
     // the text
     setFont(ctx, 42, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk; // U5: ink-on-paper on the ledger leaf
     ctx.textAlign = 'left';
     ctx.fillText(it.text, W * 0.26 + 150, iy + 60);
     const tw2 = ctx.measureText(it.text).width;

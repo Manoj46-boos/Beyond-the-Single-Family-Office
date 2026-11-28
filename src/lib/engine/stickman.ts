@@ -561,6 +561,17 @@ export class Stickman {
           }
         }
         const arc = Math.sin(Math.PI * clamp01(fUp));
+        // U6 (review B15 — ONE STRIKE, EVERY TIME): the accent drive layer
+        // struck the same near arm with the same 44° recipe on every
+        // sentence — at speed the viewer saw one repeated motion event.
+        // The strike now ROTATES with the sentence key (scrub-safe — a pure
+        // function of the sentence id):
+        //   0 — the house register (near strike + far counter)
+        //   1 — the mirrored strike (the far arm leads, near counters)
+        //   2 — the hold-and-lean (20° amplitude, double chest lean — the
+        //       quiet conviction register)
+        //   3 — the two-hand spread (both forearms open — the scale gesture)
+        const strikeVar = Math.floor(hashStr(String(opts.sentenceId ?? `t${Math.floor(t / 2900)}`)) * 4) % 4;
         // AUDIT-ROUND-2 (fix 14 — GESTURE AMPLITUDE): forearm accent 16 →
         // 26°, arc bias 7 → 12° (the panel: "poses are readable but pose-y,
         // not acted" — at the host's scale the old pair moved the hand
@@ -583,9 +594,31 @@ export class Stickman {
           // PHASE 3: the hero strike rides ON TOP of the two-tier accent —
           // the tier-1 envelope drives the 2.4x increment, the whisper tier
           // stays at the ambient register (motion contrast, not louder noise).
-          rAL: pose.rAL + accent * 44 + full * 44 * (HERO.strikeMul - 1) + arc * 20,
-          lAU: pose.lAU - accent * 26 - full * 26 * (HERO.strikeMul - 1) - arc * 14,
-          lean: pose.lean + (accent * 2 + arc * 1.2),
+          // U6: the four strike variants (above) share the spine/lead terms.
+          ...(strikeVar === 1
+            ? {
+                // the mirrored strike — the far arm leads, the near counters
+                lAL: (pose.lAL ?? 0) + accent * 44 + full * 44 * (HERO.strikeMul - 1) + arc * 20,
+                rAU: pose.rAU - accent * 26 - full * 26 * (HERO.strikeMul - 1) - arc * 14,
+              }
+            : strikeVar === 2
+            ? {
+                // the hold-and-lean — half amplitude, double chest lean
+                rAL: pose.rAL + accent * 20 + full * 20 * (HERO.strikeMul - 1) + arc * 10,
+                lAU: pose.lAU - accent * 12 - arc * 6,
+              }
+            : strikeVar === 3
+            ? {
+                // the two-hand spread — both forearms open (the scale gesture)
+                rAL: pose.rAL + accent * 30 + full * 30 * (HERO.strikeMul - 1) + arc * 14,
+                lAL: (pose.lAL ?? 0) + accent * 30 + full * 30 * (HERO.strikeMul - 1) + arc * 14,
+              }
+            : {
+                // the house register — the original recipe
+                rAL: pose.rAL + accent * 44 + full * 44 * (HERO.strikeMul - 1) + arc * 20,
+                lAU: pose.lAU - accent * 26 - full * 26 * (HERO.strikeMul - 1) - arc * 14,
+              }),
+          lean: pose.lean + (accent * (strikeVar === 2 ? 4 : 2) + arc * 1.2),
           headTilt: pose.headTilt - accent * 1.6,
           shoulderTilt: (pose.shoulderTilt ?? 0) + accent * 6 + full * 4,
           // PANEL ACCEPTANCE (audit FIX 5 — THE HEAD LEAD): the head answers

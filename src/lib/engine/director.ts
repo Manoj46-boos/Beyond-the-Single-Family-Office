@@ -22,12 +22,13 @@ import { resetFigureRegistry } from './scale-law';
 // occupancy registry reset beside the scale-law reset.
 import { setFrameContext, resetOccupancy, familyOf } from './composition';
 import { resetPropLedger, resetPropDraws } from './scene-props';
-import { hostScene, splitNumbersScene, divergeKScene, channelIntroScene, recapSplitScene, paradoxResolveScene } from './scenes-host';
-import {
-  chartTwinScene, chartJourneyScene, pieChartScene, dotGridScene, magChipsScene,
-  barsCompareScene, trioConvergeScene, kDefScene, credibilityChipsScene, gasPumpScene,
-  recessionGaugeScene, aiDatacenterScene, statCardsScene, ownerWorkerScene, fundSplitScene, oddsSpreadScene,
-} from './scenes-data';
+// U7 (review B10 — IDENTITY LOCK): the previous film's scene set is OUT of
+// the render path — only the drawers this film's script actually calls are
+// imported and registered (the legacy functions stay in their files; a
+// REACTIONS key or registry entry pointing at a scene no beat draws is a
+// ghost, and the render path no longer carries one).
+import { hostScene, splitNumbersScene } from './scenes-host';
+import { barsCompareScene, statCardsScene } from './scenes-data';
 import {
   bigTextScene, stampCardScene, quoteCardScene, takeawaysScene, commentPromptScene, endScreenScene,
 } from './scenes-text';
@@ -85,32 +86,14 @@ export const SCENES: Record<string, SceneDrawer> = {
   playbookLadder: playbookLadderScene,
   bookendLine: bookendLineScene,
   splitNumbers: splitNumbersScene,
-  divergeK: divergeKScene,
-  channelIntro: channelIntroScene,
-  chartTwin: chartTwinScene,
-  chartJourney: chartJourneyScene,
-  pieChart: pieChartScene,
-  dotGrid: dotGridScene,
-  magChips: magChipsScene,
   barsCompare: barsCompareScene,
-  trioConverge: trioConvergeScene,
-  kDef: kDefScene,
-  credibilityChips: credibilityChipsScene,
-  gasPump: gasPumpScene,
-  recessionGauge: recessionGaugeScene,
-  aiDatacenter: aiDatacenterScene,
   statCards: statCardsScene,
-  ownerWorker: ownerWorkerScene,
-  fundSplit: fundSplitScene,
-  oddsSpread: oddsSpreadScene,
   bigText: bigTextScene,
   stampCard: stampCardScene,
   quoteCard: quoteCardScene,
   takeaways: takeawaysScene,
   commentPrompt: commentPromptScene,
   endScreen: endScreenScene,
-  recapSplit: recapSplitScene,
-  paradoxResolve: paradoxResolveScene,
 };
 
 export interface RenderOptions {

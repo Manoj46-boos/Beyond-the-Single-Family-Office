@@ -1648,11 +1648,11 @@ export function statCard(
   // numeral rides INK (the chapter card's own title treatment; gold keeps
   // goldInk for its AA-safe gold semantics); 'desk'/'card' keep the vivid
   // ramp on their lighter grounds.
-  ctx.fillStyle = plane === 'room' ? PALETTE.ink : tone === 'gold' ? PALETTE.goldDeep : cVivid;
+  ctx.fillStyle = plane === 'room' ? PALETTE.cardInk : tone === 'gold' ? PALETTE.goldDeep : cVivid;
   ctx.fillText(bigText, x + 34, y + bigBase);
   // label
   setFont(ctx, labelSize, 600);
-  ctx.fillStyle = plane === 'room' ? PALETTE.ink : PALETTE.inkSoft;
+  ctx.fillStyle = plane === 'room' ? PALETTE.cardInk : PALETTE.cardInkSoft;
   const labelLines = wrapText(ctx, label, w - 68, labelSize, 600);
   labelLines.forEach((ln, i) => {
     ctx.fillText(ln, x + 34, y + labelBase + i * labelStep);

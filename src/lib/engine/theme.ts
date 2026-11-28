@@ -34,6 +34,10 @@ export interface Palette {
   inkFaint: string;
   card: string;
   cardBorder: string;
+  /** U1 (review B1/B2 — the ivory ledger leaf): the on-card reading ramp. */
+  cardInk: string;
+  cardInkSoft: string;
+  cardInkFaint: string;
   /** the ONE shadow color — deep umber-navy, warm side of the room. */
   shadow: string;
   /** chart grids / dashed hairlines. */
@@ -76,9 +80,19 @@ export const PALETTE: Palette = {
   ink: '#F3EEE2',
   inkSoft: '#C7CEDB',
   inkFaint: '#8E99AD',
-  // cards are RAISED NAVY PLATES — lighter than the wall, edged in brass
-  card: '#24344A',
-  cardBorder: '#3D5169',
+  // U1 (review B1/B2 — THE VALUE PLAN): the card is now PAPER — warm ivory,
+  // the ledger leaf itself. The night-bank wall stays navy, but every hero
+  // data surface becomes the frame's ONE LARGE LUMINOUS MASS (the 320px
+  // feed gate's missing bright plane): dark cards on a dark wall collapsed
+  // ~95% of every frame into one dark band with 1.4% bright pixels and
+  // failed the project's own feed referee 9/9. On-card text flips to the
+  // cardInk ramp below — see the card() notes.
+  card: '#F6F1E3',
+  cardBorder: '#B4913C',
+  /** on-card reading ramp — deep navy ink on the ivory leaf. */
+  cardInk: '#26303F',
+  cardInkSoft: '#5A6678',
+  cardInkFaint: '#8B94A3',
   shadow: '#0B111C',
   grid: '#3A4A61',
   track: '#2E3E54',
@@ -265,6 +279,70 @@ export function card(
     ctx.stroke();
     ctx.strokeStyle = rgba(PALETTE.cardBorder, 0.85);
     roundRect(ctx, x, y, w, h, r);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * U5 (review B3/B4 — THE SPARSE ROOMS): the LEDGER BASE PLATE — one wide
+ * ivory leaf that grounds a sparse diagram scene. 17 of 48 hostless beats
+ * measured under the engine's own 18% hero-object floor ("title + small
+ * diagram + void"); the base plate gives each frame one large luminous
+ * mass AND the occupancy the floor demands. Same ivory and drop treatment
+ * as card(), plus the ledger's ruled lines and the brass top rule — the
+ * film is a private ledger being kept, and now every room has the desk.
+ * Registers as content (the occupancy floor counts it).
+ */
+export function deskPlate(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  opts: { alpha?: number; rules?: number; r?: number } = {}
+): void {
+  const { alpha = 1, rules = 5, r = 20 } = opts;
+  registerRect(`deskplate@${Math.round(x)},${Math.round(y)}`, x, y, w, h);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // the paper's drop — same grammar as card()
+  ctx.fillStyle = rgba(PALETTE.shadow, 0.38);
+  roundRect(ctx, x - 6, y + 14, w, h, r);
+  ctx.fill();
+  ctx.fillStyle = rgba(PALETTE.shadow, 0.22);
+  roundRect(ctx, x - 4, y + 8, w, h, r);
+  ctx.fill();
+  const plateG = ctx.createLinearGradient(x, y, x, y + h);
+  plateG.addColorStop(0, hexLerp(PALETTE.card, '#FFFFFF', 0.05));
+  plateG.addColorStop(1, PALETTE.card);
+  ctx.fillStyle = plateG;
+  roundRect(ctx, x, y, w, h, r);
+  ctx.fill();
+  // the brass top rule — the ledger's head rule on every leaf
+  ctx.strokeStyle = rgba(PALETTE.gold, 0.5);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y + 2.5);
+  ctx.lineTo(x + w - r, y + 2.5);
+  ctx.stroke();
+  // the ruled lines — faint ledger rows across the leaf
+  if (rules > 0) {
+    ctx.strokeStyle = rgba(PALETTE.cardInkFaint, 0.28);
+    ctx.lineWidth = 1.5;
+    for (let i = 1; i <= rules; i++) {
+      const ry = y + (h * i) / (rules + 1);
+      ctx.beginPath();
+      ctx.moveTo(x + 26, ry);
+      ctx.lineTo(x + w - 26, ry);
+      ctx.stroke();
+    }
+    // the wax margin line — the ledger's red left rule, brand-quiet
+    ctx.strokeStyle = rgba(PALETTE.down, 0.32);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + 16, y + 14);
+    ctx.lineTo(x + 16, y + h - 14);
     ctx.stroke();
   }
   ctx.restore();
@@ -867,6 +945,53 @@ export function drawRoomRail(
     for (let i = 0; i < 5; i++) {
       roundRect(ctx, W * 0.42 + i * 84, fy - 4, 46, 32, 6);
       ctx.fill();
+    }
+  } else if (family === 'debt') {
+    // U7 (review B11 — THE MISSING ROOM): the co-investing chapter is the
+    // one room family drawRoomRail had NO branch for — the whole chapter
+    // silently drew no room rail and lost its architecture identity. THE
+    // DEAL RAIL joins the set: two brass counterparty nodes, the deal line
+    // between them, and the shared-carry diamond at the centre — co-
+    // investing, on the same fixed band every other chapter carries.
+    const ax = W * 0.18;
+    const bx = W * 0.86;
+    ctx.strokeStyle = rgba(PALETTE.gold, 0.30);
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(ax, fy + 16);
+    ctx.lineTo(bx, fy + 16);
+    ctx.stroke();
+    // the handshake diamond on the line
+    ctx.save();
+    ctx.translate((ax + bx) / 2, fy + 16);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = rgba(PALETTE.gold, 0.5);
+    ctx.fillRect(-11, -11, 22, 22);
+    ctx.strokeStyle = rgba(PALETTE.gold, 0.8);
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(-11, -11, 22, 22);
+    ctx.restore();
+    // the counterparties
+    [ax, bx].forEach((nx, side) => {
+      ctx.strokeStyle = rgba(PALETTE.gold, 0.55);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(nx, fy + 16, 13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = rgba(side === 0 ? PALETTE.up : PALETTE.ink, 0.55);
+      ctx.beginPath();
+      ctx.arc(nx, fy + 16, 6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    // the carry marks — the shared position ticks along the deal line
+    ctx.strokeStyle = rgba(PALETTE.ink, 0.34);
+    ctx.lineWidth = 2.5;
+    for (let i = 1; i < 7; i++) {
+      const tx = ax + ((bx - ax) * i) / 7;
+      ctx.beginPath();
+      ctx.moveTo(tx, fy + 4);
+      ctx.lineTo(tx, fy + 10);
+      ctx.stroke();
     }
   } else if (family === 'odds') {
     // THE ALLOCATION BOARD — tier chips

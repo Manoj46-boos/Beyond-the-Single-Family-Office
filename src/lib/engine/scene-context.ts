@@ -113,26 +113,18 @@ export interface ReactionSpec {
 }
 export const REACTIONS: Record<string, ReactionSpec> = {
   // THE PRIVATE LEDGER reaction beats — the held-expression close-ups:
-  // the cold open's ruin, the myth strike, and the governance verdict.
+  // the cold open's ruin, the myth-host shrug, and the governance verdict.
+  // U4 (review B7 — GHOST PUSHES): every key must name a beat that actually
+  // DRAWS the host. c7-myth fired on mythStrike (no figure) while the shrug
+  // beat right after it (c7-mythhost) got nothing — rekeyed onto the host
+  // beat, pivot on his chest zone (rig 2.65 at the block set 461/547/624,
+  // ground 704 → chest ~532). c7-postmortem's pivot follows the examiner
+  // host the scene now draws (below). The three dead keys from the previous
+  // film (c7-paradox, c8-fund, c9-three) are deleted — a REACTIONS key with
+  // no live host is a ghost push, and render-check now asserts the pairing.
   'open-archegos': { atFrac: 0.62, durMs: AMP.reactionWindowMs, amp: AMP.reactionAmp.fund, px: 700, py: 520 },
-  'c7-myth': { atFrac: 0.55, durMs: AMP.reactionWindowMs, amp: AMP.reactionAmp.paradox, px: 960, py: 540 },
-  'c7-postmortem': { atFrac: 0.7, durMs: AMP.reactionWindowMs, amp: AMP.reactionAmp.three, px: 500, py: 550 },
-  // BLUEPRINT Phase 1+5 (report Table 7 + §11 Phase 5): the reaction
-  // register rises from the 0.05-0.10 nudge ("a nudge, not a beat") to
-  // the panel's numbers — paradox 0.22, fund (the twist) 0.28, three
-  // 0.24 — and the windows tighten 2000 -> 1200ms ("a beat, not a
-  // hold"). The scenes reframe their content during the window (content
-  // recedes while the host comes forward), so the wide reading columns
-  // no longer fight the push — see the scene drawers' reaction staging.
-  'c7-paradox': { atFrac: 0.3, durMs: AMP.reactionWindowMs, amp: AMP.reactionAmp.paradox, px: 350, py: 550 },
-  // P0-3 (audit Table 2): the twist reaction pivots ON the re-staged host
-  // (x=1650, head breaking the 493 wall) — px 1700 keeps his whole envelope
-  // inside the frame through the full 0.55 push (right edge 1842 → 1909).
-  // CONTACT VERB edition: the host re-staged to x=1395 (hand braced ON the
-  // 493 wall at 1350) — the pivot follows him (px 1420) so the twist
-  // close-up frames host-braced-against-the-wall, hand planted.
-  'c8-fund': { atFrac: 0.42, durMs: AMP.reactionWindowMs, amp: AMP.reactionAmp.fund, px: 1420, py: 560 },
-  'c9-three': { atFrac: 0.4, durMs: AMP.reactionWindowMs, amp: AMP.reactionAmp.three, px: 500, py: 560 },
+  'c7-mythhost': { atFrac: 0.5, durMs: AMP.reactionWindowMs, amp: AMP.reactionAmp.paradox, px: 547, py: 532 },
+  'c7-postmortem': { atFrac: 0.7, durMs: AMP.reactionWindowMs, amp: AMP.reactionAmp.three, px: 1660, py: 560 },
 };
 
 /**

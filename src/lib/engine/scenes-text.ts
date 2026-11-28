@@ -4,7 +4,7 @@
  */
 
 import { clamp01, easeInOutSine, easeOutBack, easeOutCubic, easeOutQuad } from './easing';
-import { PALETTE, TONE, card, rgba, roundRect, setFont, paintBg, scenePlate, glowBlob, FONT_DISPLAY, FONT_UI, CAPTION_ZONE_TOP } from './theme';
+import { PALETTE, TONE, card, rgba, roundRect, setFont, paintBg, scenePlate, glowBlob, FONT_DISPLAY, FONT_UI, CAPTION_ZONE_TOP , deskPlate } from './theme';
 import { bokehField, lightRays, softBloom, sparkles, drawSeal3D, kMotifs, floatCoins, impactRing, microShake, camState } from './effects';
 import { SceneCtx, declareOnScreenHeadline } from './scene-context';
 import { reactionAt } from './scene-context';
@@ -49,6 +49,15 @@ export function bigTextScene(g: SceneCtx): void {
   // A statement beat is typography + room tone — furniture OFF, kMotifs OFF.
   scenePlate(ctx, W, H, g.chapterTone ?? 'up', 0.88, null, { furniture: false });
   softBloom(ctx, W, H, t, 180); // v2: warm 12% bloom, not a white strobe (PATCH 5)
+  // U1+U5 (review B1/B3 — the statement's value plane): the statement now
+  // lands on THE LEDGER LEAF — the film's own metaphor (theme.ts: "the
+  // film is a private ledger being kept") made literal: the loudest words
+  // in the film are written ON the ivory page, in ink, on the one large
+  // luminous mass the phone gate demands. Line 1 flips ivory -> ink-on-
+  // paper (cardInk, 11:1); the gold kicker and underline stay brass on
+  // the leaf; the host's contact zone (the underline end-cap) rides the
+  // page's lower band.
+  deskPlate(ctx, 150, H * 0.17, W - 300, H * 0.43, { rules: 4, r: 26 });
   // AUDIT-ROUND-3 iter-2 (Fix 4 — STATEMENT ATMOSPHERE): the re-review
   // read the statement room as "a flat gradient void with no atmosphere,
   // no vignette weight, no mid-ground element — depth by shadow alone is
@@ -197,7 +206,9 @@ export function bigTextScene(g: SceneCtx): void {
       // dialect of the same light).
       ctx.fillStyle = rgba(PALETTE.shadow, 0.18);
       ctx.fillText(ln, dx - 4, 0);
-      ctx.fillStyle = i === 1 ? PALETTE.goldDeep : PALETTE.inkDeep;
+      // U1: ink-on-paper — line 1 is INK on the ivory ledger leaf (the
+      // ivory display ink sank into the page); line 2 keeps the brass.
+      ctx.fillStyle = i === 1 ? PALETTE.goldDeep : PALETTE.cardInk;
       ctx.fillText(ln, dx, 0);
       ctx.restore();
     });
@@ -796,7 +807,7 @@ export function takeawaysScene(g: SceneCtx): void {
       ctx.globalAlpha = ap;
       card(ctx, x, y, W * 0.18, 220, { r: 30 });
       setFont(ctx, 92, 700, FONT_DISPLAY);
-      ctx.fillStyle = i === 1 ? PALETTE.goldDeep : PALETTE.ink;
+      ctx.fillStyle = i === 1 ? PALETTE.goldDeep : PALETTE.cardInk;
       ctx.textAlign = 'center';
       ctx.fillText(String(i + 1), x + W * 0.09, y + 108);
       const tl0 = introTitles[i];
@@ -811,7 +822,7 @@ export function takeawaysScene(g: SceneCtx): void {
           lines = wrapText(ctx, tl0, W * 0.18 - 44, ts, 600);
         }
         setFont(ctx, ts, 600);
-        ctx.fillStyle = PALETTE.inkSoft;
+        ctx.fillStyle = PALETTE.cardInkSoft;
         lines.slice(0, 2).forEach((ln, j) => ctx.fillText(ln, x + W * 0.09, y + 152 + j * 34));
       }
       ctx.restore();
@@ -862,17 +873,17 @@ export function takeawaysScene(g: SceneCtx): void {
         ctx.save();
         ctx.globalAlpha = ap * (done ? 0.8 : 0.35);
         setFont(ctx, 66, 700, FONT_DISPLAY);
-        ctx.fillStyle = done ? PALETTE.gold : PALETTE.inkFaint;
+        ctx.fillStyle = done ? PALETTE.gold : PALETTE.cardInkFaint;
         ctx.textAlign = 'left';
         ctx.fillText(String(i), x, H * 0.3);
         if (done) {
-          ctx.fillStyle = rgba(PALETTE.gold, 0.8);
+          ctx.fillStyle = rgba(PALETTE.goldDeep, 0.8);
           roundRect(ctx, x - 4, H * 0.3 + 14, 44, 5, 2.5);
           ctx.fill();
         }
         if (handoff) {
           const hr = 1 - (g.sentenceT ?? 0) / 900;
-          ctx.strokeStyle = rgba(PALETTE.gold, 0.85 * hr);
+          ctx.strokeStyle = rgba(PALETTE.goldDeep, 0.85 * hr);
           ctx.lineWidth = 5;
           ctx.beginPath();
           ctx.arc(x + 22, H * 0.3 - 24, 40 + 26 * (1 - hr), 0, Math.PI * 2);
@@ -905,7 +916,7 @@ export function takeawaysScene(g: SceneCtx): void {
         roundRect(ctx, kx3, ky3, kw + 56, 54, 27);
         ctx.fill();
         ctx.lineWidth = 2.5;
-        ctx.strokeStyle = rgba(PALETTE.gold, 0.7);
+        ctx.strokeStyle = rgba(PALETTE.goldDeep, 0.7);
         roundRect(ctx, kx3, ky3, kw + 56, 54, 27);
         ctx.stroke();
         ctx.fillStyle = PALETTE.goldDeep;
@@ -959,7 +970,7 @@ export function takeawaysScene(g: SceneCtx): void {
     ctx.arc(x + 110, y + 110, 62, 0, Math.PI * 2);
     ctx.fill();
     ctx.lineWidth = 4;
-    ctx.strokeStyle = PALETTE.gold;
+    ctx.strokeStyle = PALETTE.goldDeep;
     ctx.beginPath();
     ctx.arc(x + 110, y + 110, 62, 0, Math.PI * 2);
     ctx.stroke();
@@ -969,11 +980,11 @@ export function takeawaysScene(g: SceneCtx): void {
     ctx.fillText(String(focus), x + 110, y + 136);
     // title
     setFont(ctx, 44, 700);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'left';
     titleLines.forEach((ln, j) => ctx.fillText(ln, x + 210, y + 100 + j * 56));
     // rule
-    ctx.strokeStyle = PALETTE.gold;
+    ctx.strokeStyle = PALETTE.goldDeep;
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(x + 210, y + 130 + titleLines.length * 56);
@@ -991,7 +1002,7 @@ export function takeawaysScene(g: SceneCtx): void {
       const pp = clamp01((t - 500 - i * bulletPitch) / 700);
       if (pp <= 0) return;
       ctx.globalAlpha = ap * pp;
-      ctx.fillStyle = i === pts.length - 1 ? PALETTE.goldDeep : PALETTE.inkSoft;
+      ctx.fillStyle = i === pts.length - 1 ? PALETTE.goldDeep : PALETTE.cardInkSoft;
       pointLines[i].forEach((wl) => {
         ctx.fillText(wl, x + 210, ptY);
         ptY += lineStep;
@@ -1006,7 +1017,7 @@ export function takeawaysScene(g: SceneCtx): void {
       roundRect(ctx, x + 40, sy, cw - 80, 68, 16);
       ctx.fill();
       ctx.lineWidth = 2.5;
-      ctx.strokeStyle = rgba(PALETTE.gold, 0.7);
+      ctx.strokeStyle = rgba(PALETTE.goldDeep, 0.7);
       roundRect(ctx, x + 40, sy, cw - 80, 68, 16);
       ctx.stroke();
       ctx.textAlign = 'left';
@@ -1014,7 +1025,7 @@ export function takeawaysScene(g: SceneCtx): void {
       ctx.fillStyle = PALETTE.goldDeep;
       ctx.fillText(dn.big, x + 72, sy + 50);
       setFont(ctx, 26, 600);
-      ctx.fillStyle = PALETTE.ink;
+      ctx.fillStyle = PALETTE.cardInk;
       ctx.fillText(dn.sub, x + 268, sy + 44);
     }
     ctx.restore();

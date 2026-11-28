@@ -823,6 +823,28 @@ export function hostSceneV2(g: SceneCtx): void {
       : pivotTakeStart(g.s.sceneKey, g.sentenceId, g.sentenceT, t, g.sceneT, 150, g.s.chapterIdx, g.s.sentenceDurMs);
     if (pt0 >= 0) pose = take(pose, t, pt0);
   }
+  // U6 (review B16 — THE BODY EVENT CALENDAR): the take grammar — the
+  // hold-overshoot-settle — is the engine's strongest body event, and it
+  // fired three times a film (reaction windows + chapter pivots). The
+  // calendar now schedules one take per ~3rd sentence TURN across ordinary
+  // host time (a body event every 8-10s of presenter time): hash-gated on
+  // the sentence id, blended over the sentence's first 700ms. Pure
+  // f(t, sentenceId) — scrub-safe; the reaction and pivot windows keep
+  // priority (their takes own the pose while they live).
+  {
+    const r0u = reactionStart(g.s.sceneKey, t, g.d);
+    const pt0u = r0u >= 0
+      ? -1
+      : pivotTakeStart(g.s.sceneKey, g.sentenceId, g.sentenceT, t, g.sceneT, 150, g.s.chapterIdx, g.s.sentenceDurMs);
+    const sT = g.sentenceT ?? 99999;
+    if (
+      r0u < 0 && pt0u < 0 && g.sentenceId &&
+      Math.floor(hashStr(String(g.sentenceId)) * 3) % 3 === 0 &&
+      sT < 700
+    ) {
+      pose = take(pose, t, t - sT);
+    }
+  }
   // P1-6 (audit Table 3): the word-accent SMEAR — in the word's strike
   // window only (fix 13) — paused during the walk settle.
   const smr = g.speaking ? accentPulse(g.beatT, g.wordTimes, g.wordTexts) * (walkPhase !== undefined ? 0 : 1) : 0;
@@ -1066,7 +1088,7 @@ export function hostSceneV2(g: SceneCtx): void {
     ctx.closePath();
     ctx.fill();
     // the junction — where the two paths split
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.beginPath();
     ctx.arc(jx, jy, 9, 0, Math.PI * 2);
     ctx.fill();
@@ -1074,9 +1096,12 @@ export function hostSceneV2(g: SceneCtx): void {
     setFont(ctx, TYPE_FLOOR, 700);
     ctx.textAlign = 'right';
     ctx.fillStyle = PALETTE.upVivid;
-    ctx.fillText('THE INDUSTRY', fx0 + fw - 24, fy0 + 38);
+    // U7 (review B10 — IDENTITY LOCK): the K-film's 'THE INDUSTRY / YOUR
+    // SIZE' arrows relabeled to THIS film's own divergence — the fees the
+    // industry layers on, the returns you actually keep.
+    ctx.fillText('THEIR FEES', fx0 + fw - 24, fy0 + 38);
     ctx.fillStyle = PALETTE.downVivid;
-    ctx.fillText('YOUR SIZE', fx0 + fw - 24, fy0 + fh - 24);
+    ctx.fillText('YOUR RETURNS', fx0 + fw - 24, fy0 + fh - 24);
     ctx.restore();
   }
   // D9: on chartstand beats the presented exhibit lives in the SAME
@@ -1104,24 +1129,28 @@ export function hostSceneV2(g: SceneCtx): void {
     // chart already shipped. A labeled chart survives the gate; a
     // squiggle never did.
     {
+      // U7 (review B10 — IDENTITY LOCK): the exhibit is this film's own
+      // threshold series — a portfolio compounding across the $5M–$50M
+      // band the whole film is about, not the previous film's Nasdaq
+      // wireframe. 16 points, $M, rising through the band.
       const series: [number, number][] = [
-        [0, 100], [3, 102], [5, 103], [7, 101], [9, 97.5], [11, 100.5],
-        [13, 104], [16, 107], [19, 110.5], [22, 114], [25, 117],
-        [28, 119.5], [31, 121.5], [34, 123], [37, 124.5], [40, 122],
+        [0, 5], [3, 6.5], [5, 9], [7, 11], [9, 13.5], [11, 15],
+        [13, 17.5], [16, 20], [19, 23], [22, 26], [25, 29],
+        [28, 32], [31, 35], [34, 38.5], [37, 43], [40, 50],
       ];
       const px0 = fx0 + 70, px1 = fx0 + fw - 150;
       const py0 = fy0 + 52, py1 = fy0 + fh - 34;
-      const vmin = 95, vmax = 127;
+      const vmin = 4, vmax = 52;
       const mx = 40;
       const fxp = (u: number): number => px0 + (u / mx) * (px1 - px0);
       const fyp = (v: number): number => py1 - ((v - vmin) / (vmax - vmin)) * (py1 - py0);
       // title band — what the exhibit IS
       setFont(ctx, 30, 700);
       ctx.textAlign = 'left';
-      ctx.fillStyle = PALETTE.inkSoft;
-      ctx.fillText('NASDAQ-100 · 12 MONTHS', fx0 + 40, fy0 + 36);
+      ctx.fillStyle = PALETTE.cardInkSoft;
+      ctx.fillText('A $5M PORTFOLIO, MANAGED WELL · YEARS', fx0 + 40, fy0 + 36); // U7: this film's own series
       // hairline baseline — the chart plane
-      ctx.strokeStyle = rgba(PALETTE.inkSoft, 0.35);
+      ctx.strokeStyle = rgba(PALETTE.cardInkSoft, 0.35);
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(px0, py1 + 10);
@@ -1151,7 +1180,7 @@ export function hostSceneV2(g: SceneCtx): void {
         ctx.fill();
         // the value badge — the exhibit's one number, data-true
         setFont(ctx, 30, 700);
-        const bt2 = '+22% · 12 mo';
+        const bt2 = '$50M'; // U7: the band's far edge — data-true to the exhibit
         const bw2 = ctx.measureText(bt2).width;
         ctx.fillStyle = PALETTE.up;
         roundRect(ctx, ep[0] - bw2 - 34, ep[1] - 46, bw2 + 26, 38, 19);
@@ -1508,7 +1537,7 @@ function drawNumberPanel(
   ctx.translate(0, (1 - easeOutCubic(ap)) * 40);
   card(ctx, x, y, w, h, { r: 34 });
   setFont(ctx, 34, 600);
-  ctx.fillStyle = PALETTE.inkFaint;
+  ctx.fillStyle = PALETTE.cardInkFaint;
   ctx.textAlign = 'left';
   ctx.fillText(kicker, x + 44, y + 66);
   // accent rail — v4 (audit P1-5): full-width tone rail instead of a 72px
@@ -1591,7 +1620,7 @@ function drawNumberPanel(
       }
       lines = [st.label];
     }
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.cardInkSoft;
     lines.forEach((ln, j) => ctx.fillText(ln, x + 44, sy + LBL_OFF + j * 32));
     // PHASE-0 §7-D6: register the row so the cardPad assert checks this
     // plate's text-vs-card-edge every frame (the guard class that was
@@ -2680,7 +2709,7 @@ function miniPanel(
       if (elp > 0) {
         ctx.globalAlpha = ap * elp;
         setFont(ctx, 26, 700);
-        ctx.fillStyle = PALETTE.ink;
+        ctx.fillStyle = PALETTE.cardInk;
         ctx.textAlign = 'center';
         ctx.fillText(chart.endLabel, endPoint[0], endPoint[1] - 20);
       }
@@ -2709,7 +2738,7 @@ function miniPanel(
     if (sp2 > 0) {
       ctx.globalAlpha = ap * sp2 * 0.8;
       setFont(ctx, 24, 600);
-      ctx.fillStyle = PALETTE.inkSoft;
+      ctx.fillStyle = PALETTE.cardInkSoft;
       ctx.textAlign = 'left';
       ctx.fillText(chart.src, x + 38, y + h - 34);
     }

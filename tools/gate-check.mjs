@@ -68,6 +68,16 @@ const { SCRIPT } = require(path.join(BUILD, 'script-data.js'));
 const { splitSentences } = require(path.join(BUILD, 'easing.js'));
 const { buildTimeline } = require(path.join(BUILD, 'timeline.js'));
 const { drawFrame } = require(path.join(BUILD, 'director.js'));
+// U5 (review B3 — THE BLOCKING OCCUPANCY FLOOR): the same law render-check
+// asserts per picked frame, now on EVERY checkpoint of the 8s grid — a
+// sparse room ("title + small diagram + void") fails the gate it used to
+// pass by never being sampled.
+const guard = fs.existsSync(path.join(BUILD, 'collision.js'))
+  ? require(path.join(BUILD, 'collision.js'))
+  : { collisionGuard: { enabled: false }, resetGuard: () => {}, registeredAreaFraction: () => 1 };
+const composition = fs.existsSync(path.join(BUILD, 'composition.js'))
+  ? require(path.join(BUILD, 'composition.js'))
+  : { occupancyViolations: () => [] };
 
 // the frame-dump estimator manifest (identical word model — the gate only
 // needs REAL pixels, and the real pixels come from the real drawers)
@@ -86,7 +96,7 @@ SCRIPT.forEach((ch, ci) => {
   });
 });
 const tl = buildTimeline(manifest, 30);
-const OPTS = { captions: 'off', channelName: 'The Data Desk', nextVideoTitle: 'x', watermark: false, progressBar: false };
+const OPTS = { captions: 'off', channelName: 'The Private Ledger', nextVideoTitle: 'x', watermark: false, progressBar: false };
 
 // ── the gate ─────────────────────────────────────────────────────────────────
 const W = 1920, H = 1080;
@@ -104,8 +114,23 @@ const lum = (d, i) => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
 
 const rows = [];
 let fails = 0;
-for (let t = 2000; t < tl.durationMs; t += STEP) {
+for (let t0 = 2000; t0 < tl.durationMs; t0 += STEP) {
+  // U5: never judge a pre-arrival frame — if the checkpoint lands inside a
+  // scene group's first 1300ms (entrances still fading in, plates still
+  // landing), advance past the arrival window so the gate measures the
+  // COMPOSED frame. Pure function of the timeline; same grid otherwise.
+  const beat = tl.beats.find((b) => t0 >= b.startMs && t0 < b.endMs);
+  let t = t0;
+  if (beat && t0 - beat.startMs < 1300) t = Math.min(beat.startMs + 1300, beat.endMs - 60);
+  // U5: enable the registries for this checkpoint, then draw
+  guard.collisionGuard.enabled = true;
+  guard.resetGuard(`gate@${t}`);
   drawFrame(fctx, tl, t, OPTS);
+  const occV = composition.occupancyViolations();
+  const occFails = occV.length;
+  if (occFails) {
+    for (const v of occV) console.error(`  !! OCCUPANCY GATE — t=${(t / 1000).toFixed(1)}s ${v.sceneKey}/${v.label}: ${v.reason}`);
+  }
   fx.drawImage(frame, 0, 0, FW, FH);
   const d = fx.getImageData(0, 0, FW, FH).data;
   // the subject band: the center-left/center columns where the host or the
@@ -123,11 +148,12 @@ for (let t = 2000; t < tl.durationMs; t += STEP) {
   const gap = bMax - sMin;
   const ok = gap >= GAP_FLOOR;
   if (!ok) fails++;
-  rows.push({ t, gap: Math.round(gap), ok });
-  console.log(`t=${(t / 1000).toFixed(1)}s  subject-bg gap ${Math.round(gap)}/255  ${ok ? 'PASS' : 'FAIL'}`);
+  fails += occFails; // U5: sparse rooms fail the gate, not just mush frames
+  rows.push({ t, gap: Math.round(gap), ok, occFails });
+  console.log(`t=${(t / 1000).toFixed(1)}s  subject-bg gap ${Math.round(gap)}/255  ${ok && !occFails ? 'PASS' : 'FAIL'}`);
 }
 if (OUT) fs.writeFileSync(OUT, JSON.stringify({ gapFloor: GAP_FLOOR, step: STEP, rows, fails }, null, 2));
 console.log(fails === 0
-  ? `\ngate-check: PASS — ${rows.length} checkpoints, all >= ${GAP_FLOOR}/255`
-  : `\ngate-check: FAIL — ${fails}/${rows.length} checkpoints under ${GAP_FLOOR}/255 (fix the value plan, not the numbers)`);
+  ? `\ngate-check: PASS — ${rows.length} checkpoints, all >= ${GAP_FLOOR}/255 and occupancy-clean`
+  : `\ngate-check: FAIL — ${fails} violation(s) across ${rows.length} checkpoints (subject-bg gap under ${GAP_FLOOR}/255, or occupancy floors breached) — fix the value plan, not the numbers`);
 process.exit(fails === 0 ? 0 : 1);

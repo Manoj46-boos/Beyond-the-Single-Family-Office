@@ -94,7 +94,7 @@ function bg(g: SceneCtx, seed: number, gold = 0.4, plate?: 'up' | 'down' | 'gold
   // kMotifs(g.ctx, g.W, g.H, g.t, 0.18);
 }
 
-function hostSmall(
+export function hostSmall(
   g: SceneCtx, x: number, gesture = 'present', seed = 3,
   // v9 (report D-02): default ground H*0.86 → H*0.68 — the side hosts'
   // feet+shadows (to y≈985) sat inside the caption pill band on every
@@ -492,7 +492,7 @@ export function chartTwinScene(g: SceneCtx): void {
     // floor (760); the plot's x-labels draw 46px above the new edge.
     card(ctx, x, cy - 66, cw, ch + 79, { r: 30 });
     setFont(ctx, 34, 600);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'left';
     ctx.fillText(c.title, x + 36, cy - 16);
     // badge — title row, right-anchored (R2c: was bottom-left at y≈816,
@@ -521,7 +521,7 @@ export function chartTwinScene(g: SceneCtx): void {
       // (TYPE_FLOOR × 1.25) inside their own in-card gutter. At the 320px
       // feed the axis now reads as text, not noise; the default-size
       // axis elsewhere in the film is untouched.
-      axisScale: 1.25, axisWeight: 600, axisColor: PALETTE.inkSoft,
+      axisScale: 1.25, axisWeight: 600, axisColor: PALETTE.cardInkSoft,
       // PHASE 3 item 3.2: each twin's dot pops at its OWN draw completion
       // (chart 0 at t=2600, chart 1 at t=2860 — two pens, two lifts).
       doneAt: 2600 + i * 260,
@@ -565,7 +565,7 @@ export function chartTwinScene(g: SceneCtx): void {
       ctx.textAlign = 'left';
       ctx.fillText(eb.big, bx + 36, by + 56);
       setFont(ctx, 34, 600);
-      ctx.fillStyle = PALETTE.inkSoft;
+      ctx.fillStyle = PALETTE.cardInkSoft;
       ctx.fillText(eb.label, bx + 36 + bigW + 24, by + 51);
       ctx.restore();
       // PANEL-12 / P2-4: t0 was `t - 2600` — a RELATIVE offset, so age was
@@ -930,11 +930,11 @@ export function chartJourneyScene(g: SceneCtx): void {
       const qy = H * 0.5;
       registerRect('journey:quoteCard', qx, qy, qw, 190);
       card(ctx, qx, qy, qw, 190, { r: 26 });
-      ctx.fillStyle = PALETTE.gold;
+      ctx.fillStyle = PALETTE.goldDeep;
       roundRect(ctx, qx + 30, qy + 26, 6, 138, 3);
       ctx.fill();
       setFont(ctx, 34, 600);
-      ctx.fillStyle = PALETTE.ink;
+      ctx.fillStyle = PALETTE.cardInk;
       wrapText(ctx, quote, qw - 80, 27, 600).forEach((ln, i) => {
         ctx.fillText(ln, qx + 56, qy + 64 + i * 38);
       });
@@ -1067,7 +1067,7 @@ export function chartJourneyScene(g: SceneCtx): void {
         ctx.textAlign = 'left';
         ctx.fillText(st.big, px + 36, cyy + (m.lines.length > 1 ? 56 : 46));
         setFont(ctx, m.h <= 66 ? 34 : 28, 600);
-        ctx.fillStyle = PALETTE.inkSoft;
+        ctx.fillStyle = PALETTE.cardInkSoft;
         if (m.lines.length > 1) {
           m.lines.forEach((ln: string, j: number) => ctx.fillText(ln, px + 110, cyy + 38 + j * 34));
         } else {
@@ -1475,11 +1475,11 @@ export function magChipsScene(g: SceneCtx): void {
     roundRect(ctx, x, y, tw, 124, 22);
     ctx.fill();
     ctx.lineWidth = 2.5;
-    ctx.strokeStyle = rgba(PALETTE.gold, 0.65);
+    ctx.strokeStyle = rgba(PALETTE.goldDeep, 0.65);
     roundRect(ctx, x, y, tw, 124, 22);
     ctx.stroke();
     setFont(ctx, 34, 700);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'center';
     ctx.fillText(name, x + tw / 2, y + 74);
     // C2 FIX (100-JUDGE PANEL REPORT §2.3 — MAG-7 SUB-LABELS): the 'MAG n'
@@ -1515,7 +1515,7 @@ export function magChipsScene(g: SceneCtx): void {
     // row read as a ghost rectangle (the audit's "double-painted white
     // row"). The white face now fills INSIDE the card's own border
     // (inset 3px), keeping the object language: border, shadow, plate.
-    ctx.fillStyle = PALETTE.white;
+    ctx.fillStyle = PALETTE.cardInk;
     roundRect(ctx, W * 0.165 + 3, y + 3, W * 0.675 - 6, 94, 23);
     ctx.fill();
     setFont(ctx, 56, 700);
@@ -1523,7 +1523,7 @@ export function magChipsScene(g: SceneCtx): void {
     ctx.textAlign = 'left';
     ctx.fillText(st.big, W * 0.165 + 44, y + 68);
     setFont(ctx, 34, 600);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.fillText(st.label, W * 0.165 + 320, y + 62);
     ctx.restore();
   });
@@ -1641,7 +1641,7 @@ export function barsCompareScene(g: SceneCtx): void {
       const v = lerp(from, to, easeInOutCubic(ap));
       ctx.fillText(`${v.toFixed(0)}%`, fx + 40, fy + 82);
       setFont(ctx, 34, 600);
-      ctx.fillStyle = PALETTE.inkSoft;
+      ctx.fillStyle = PALETTE.cardInkSoft;
       ctx.fillText(fc.label, fx + 210, fy + 58);
       setFont(ctx, TYPE_FLOOR, 600); // v9 (D-07): 24→28 floor (flip-counter tag)
       ctx.fillStyle = PALETTE.goldDeep;
@@ -1672,7 +1672,7 @@ export function barsCompareScene(g: SceneCtx): void {
       roundRect(ctx, cx, cy, tw + 56, 56, 28);
       ctx.fill();
       ctx.lineWidth = 2.5;
-      ctx.strokeStyle = PALETTE.gold;
+      ctx.strokeStyle = PALETTE.goldDeep;
       roundRect(ctx, cx, cy, tw + 56, 56, 28);
       ctx.stroke();
       ctx.fillStyle = PALETTE.goldDeep;
@@ -1754,18 +1754,18 @@ export function trioConvergeScene(g: SceneCtx): void {
     ctx.globalAlpha = ap;
     card(ctx, x, y, w, h + 40, { r: 26 });
     setFont(ctx, 34, 700);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'center';
     ctx.fillText(names[i], x + w / 2, y + 52);
     // the real first→latest reading, bottom of card
     const vp = clamp01((t - 1800 - i * 320) / 600);
     ctx.globalAlpha = ap * vp;
     setFont(ctx, 34, 700);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.fillText(realValues[i], x + w / 2, y + h + 6);
     ctx.globalAlpha = ap;
     setFont(ctx, LABEL_FLOOR, 600); // B5 (market review): the caption joins the label floor — 28 was sub-floor where trust lives
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.cardInkSoft;
     ctx.fillText('index · low → latest', x + w / 2, y + h + 34);
     registerRect(`trio:${names[i]}`, x, y, w, h + 40);
     ctx.restore();
@@ -1825,7 +1825,7 @@ export function trioConvergeScene(g: SceneCtx): void {
     // (754/788), one legal slot, still centered.
     registerText('trio:motto', W / 2 - 330, safeY - 44, 660, 44);
     setFont(ctx, 34, 700);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'center';
     ctx.globalAlpha = cp * (1 - mottoIn);
     ctx.fillText('same shape · same time', cx, safeY);
@@ -1843,7 +1843,7 @@ export function trioConvergeScene(g: SceneCtx): void {
     ctx.fillStyle = PALETTE.goldDeep;
     ctx.fillText(motto, W / 2, safeY);
     setFont(ctx, 34, 600);
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.cardInkSoft;
     ctx.fillText(s.sub as string, W / 2, safeY + 34);
     ctx.restore();
   }
@@ -1972,12 +1972,12 @@ export function kDefScene(g: SceneCtx): void {
     ctx.textAlign = 'left';
     ctx.fillText('THE RICHMOND FED, PLAINLY', dx + 40, dy + 58);
     setFont(ctx, 34, 600);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     wrapText(ctx, `“${s.definition as string}”`, 540, 33, 600).forEach((ln, i) => {
       ctx.fillText(ln, dx + 40, dy + 116 + i * 46);
     });
     setFont(ctx, 34, 600);
-    ctx.fillStyle = PALETTE.inkFaint;
+    ctx.fillStyle = PALETTE.cardInkFaint;
     ctx.fillText('same starting point · same economy · two lines that diverge', dx + 40, dy + 262);
     ctx.restore();
   }
@@ -2055,7 +2055,7 @@ export function credibilityChipsScene(g: SceneCtx): void {
     ctx.fill();
     // V4 FIX: the credibility chip text rides the read-text band (34 → 44).
     setFont(ctx, 44, 600);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.textAlign = 'center';
     ctx.fillText(c, W / 2, y + 54);
     ctx.restore();
@@ -2137,10 +2137,10 @@ export function gasPumpScene(g: SceneCtx): void {
   // the K's extrusion language — a canopy bar that reads "pump" in
   // silhouette at 320px, a real right wall + top sliver (not a 10% stripe),
   // and a gold price plate behind the digits.
-  ctx.fillStyle = PALETTE.ink;
+  ctx.fillStyle = PALETTE.cardInk;
   roundRect(ctx, px - 118, py - 36, 236, 28, 10);
   ctx.fill();
-  ctx.fillStyle = PALETTE.gold;
+  ctx.fillStyle = PALETTE.goldDeep;
   ctx.beginPath();
   ctx.arc(px, py - 22, 6, 0, Math.PI * 2);
   ctx.fill();
@@ -2261,7 +2261,7 @@ export function gasPumpScene(g: SceneCtx): void {
     // the receipt perforation — non-reading furniture (the pump's printer
     // line). Text here would break the 34px LABEL_FLOOR inside a 156px
     // screen; the spike marker carries the story instead.
-    ctx.strokeStyle = rgba(PALETTE.inkFaint, 0.5);
+    ctx.strokeStyle = rgba(PALETTE.cardInkFaint, 0.5);
     ctx.lineWidth = 2.4;
     ctx.setLineDash([3, 5]);
     ctx.beginPath();
@@ -2283,7 +2283,7 @@ export function gasPumpScene(g: SceneCtx): void {
     ctx.fill();
   }
   // hose — leaves the RIGHT side, sags under gravity, returns to a holster
-  ctx.strokeStyle = PALETTE.ink;
+  ctx.strokeStyle = PALETTE.cardInk;
   ctx.lineWidth = 8;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -2313,7 +2313,7 @@ export function gasPumpScene(g: SceneCtx): void {
   ctx.save();
   ctx.translate(px + 96, py + 258);
   ctx.rotate(-0.5);
-  ctx.fillStyle = PALETTE.ink;
+  ctx.fillStyle = PALETTE.cardInk;
   roundRect(ctx, -9, -26, 18, 34, 6);
   ctx.fill();
   roundRect(ctx, -5, 8, 10, 14, 4);
@@ -2370,7 +2370,7 @@ export function gasPumpScene(g: SceneCtx): void {
       ctx.save();
       ctx.globalAlpha = roadP;
       // the fork junction — the same ink dot the divergeK split uses
-      ctx.fillStyle = PALETTE.ink;
+      ctx.fillStyle = PALETTE.cardInk;
       ctx.beginPath();
       ctx.arc(forkX, forkY, 9, 0, Math.PI * 2);
       ctx.fill();
@@ -2550,7 +2550,7 @@ export function gasPumpScene(g: SceneCtx): void {
     ctx.globalAlpha = cap2;
     ctx.textAlign = 'center';
     setFont(ctx, 40, 700);
-    ctx.fillStyle = PALETTE.ink;
+    ctx.fillStyle = PALETTE.cardInk;
     const line = `${s.caption as string} — same country, same shock`;
     // B12 FIX: 730 -> 712 — the mapped bottom under the certified worst
     // camera sat 7px into the 40px clearance band (the guard convicted).
@@ -2781,7 +2781,7 @@ export function recessionGaugeScene(g: SceneCtx): void {
     roundRect(ctx, x, y, tw + 56, 56, 28);
     ctx.fill();
     ctx.lineWidth = 2.5;
-    ctx.strokeStyle = PALETTE.gold;
+    ctx.strokeStyle = PALETTE.goldDeep;
     roundRect(ctx, x, y, tw + 56, 56, 28);
     ctx.stroke();
     ctx.fillStyle = PALETTE.goldDeep;
@@ -3627,7 +3627,7 @@ export function statCardsScene(g: SceneCtx): void {
       setFont(ctx, bigSize, 700);
     }
     ctx.fillStyle =
-      valuePlane === 'room' ? PALETTE.ink : tone.main;
+      valuePlane === 'card' ? PALETTE.cardInk : tone.main; // U1 audit: room/desk are DARK planes — ivory restored
     ctx.textAlign = 'left';
     ctx.fillText(hero.big, hx0 + 72, hy0 + 232);
     // the label — READ text at the floor (40), one wrap, max 2 lines
@@ -3639,7 +3639,7 @@ export function statCardsScene(g: SceneCtx): void {
     // clear of the 40px plate pad), two lines max — the tag chip sits at
     // the card's TOP right (y≈hy0+62), the label at y≥hy0+306: no overlap.
     setFont(ctx, 40, 600);
-    ctx.fillStyle = valuePlane === 'room' ? PALETTE.ink : PALETTE.inkSoft;
+    ctx.fillStyle = valuePlane === 'card' ? PALETTE.cardInk : PALETTE.inkSoft; // U1 audit: dark planes keep ivory
     const labelLines = wrapText(ctx, String(hero.label ?? ''), hw - 140, 40, 600).slice(0, 2);
     labelLines.forEach((ln, j) => ctx.fillText(ln, hx0 + 72, hy0 + 306 + j * 48));
     // the tag — a tone chip at the card's top right, RIGHT-ALIGNED so it
@@ -3683,7 +3683,7 @@ export function statCardsScene(g: SceneCtx): void {
     // ('card'), tone slab ('room'), or a bare ledger entry ('desk'). Same
     // rect in all three.
     if (valuePlane === 'card') {
-      ctx.fillStyle = PALETTE.white;
+      ctx.fillStyle = PALETTE.white; // U1 audit: the demoted chip is a CREAM PILL — restored
       roundRect(ctx, cx2, cy2, hw / 2 - 40, 84, 42);
       ctx.fill();
       ctx.lineWidth = 2;
@@ -3701,10 +3701,10 @@ export function statCardsScene(g: SceneCtx): void {
       // floated like a ghost under the hero card. An ink edge + the gold
       // rule anchor the chip: a deliberate entry, not a stray number.
       ctx.lineWidth = 2;
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.28);
+      ctx.strokeStyle = rgba(PALETTE.ink, 0.28); // U1 audit: dark-plane edge — ivory restored
       roundRect(ctx, cx2, cy2, hw / 2 - 40, 84, 3);
       ctx.stroke();
-      ctx.fillStyle = PALETTE.gold;
+      ctx.fillStyle = PALETTE.gold; // U1 audit: dark-plane rule — bright brass restored
       roundRect(ctx, cx2 + 30, cy2 + 16, 44 * easeOutCubic(cp2), 5, 2.5);
       ctx.fill();
     } else {
@@ -3713,7 +3713,7 @@ export function statCardsScene(g: SceneCtx): void {
     setFont(ctx, 62, 700);
     ctx.textAlign = 'left';
     ctx.fillStyle =
-      valuePlane === 'room' ? PALETTE.ink : ct.main;
+      valuePlane === 'card' ? PALETTE.cardInk : ct.main; // U1 audit: dark planes keep ivory
     const bw = ctx.measureText(c.big).width;
     ctx.fillText(c.big, cx2 + 34, cy2 + 58);
     // the chip's label — measured, wrapped to 2 rows inside the 84px pill
@@ -3724,7 +3724,7 @@ export function statCardsScene(g: SceneCtx): void {
     // baselines y+40/y+70; a label that cannot fit two rows inside the
     // column yields (the VO carries the full text).
     setFont(ctx, 34, 600);
-    ctx.fillStyle = valuePlane === 'room' ? PALETTE.ink : PALETTE.inkSoft;
+    ctx.fillStyle = valuePlane === 'card' ? PALETTE.cardInk : PALETTE.inkSoft; // U1 audit: dark planes keep ivory
     const short = String(c.label ?? '').split(' · ')[0];
     const maxLW = cx2 + (hw / 2 - 40) - 24 - (cx2 + 34 + bw + 22);
     if (maxLW > 140) {
@@ -4252,11 +4252,11 @@ export function fundSplitScene(g: SceneCtx): void {
   ctx.globalAlpha = ap;
   card(ctx, bx, by, bw, bh, { r: 26 });
   setFont(ctx, 34, 700);
-  ctx.fillStyle = PALETTE.ink;
+  ctx.fillStyle = PALETTE.cardInk;
   ctx.textAlign = 'left';
   ctx.fillText('S&P 500 index fund', bx + 36, by + 56);
   setFont(ctx, TYPE_FLOOR, 600); // v9 (D-07): 24→28 floor
-  ctx.fillStyle = PALETTE.inkFaint;
+  ctx.fillStyle = PALETTE.cardInkFaint;
   // PANEL-10 (D-11): wrap inside bw-72 — never wider than the card, so it
   // can no longer reach the split arrows' zone at x>=623.
   const subLines = wrapText(ctx, '500 companies · feels diversified', bw - 72, TYPE_FLOOR, 600).slice(0, 2);
@@ -4269,7 +4269,7 @@ export function fundSplitScene(g: SceneCtx): void {
   if (sp > 0) {
     ctx.save();
     ctx.globalAlpha = sp;
-    ctx.strokeStyle = PALETTE.ink;
+    ctx.strokeStyle = PALETTE.cardInk;
     ctx.lineWidth = 7;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -4301,7 +4301,7 @@ export function fundSplitScene(g: SceneCtx): void {
     // washed at the gate; the wall needs to read as MASS.
     for (let i = 0; i < 7; i++) {
       const p2 = clamp01((t - 1400 - i * 110) / 460);
-      ctx.fillStyle = PALETTE.goldDisplay;
+      ctx.fillStyle = PALETTE.goldDeep;
       roundRect(ctx, gx + i * 78, gy, 56, 300 * easeOutCubic(p2) + 8, 10);
       ctx.fill();
     }
@@ -4343,10 +4343,10 @@ export function fundSplitScene(g: SceneCtx): void {
     // others' rode inkSoft and its sub-line inkFaint — both under contrast
     // after the transcode. Ink at 0.9 / 0.85, per the report's label law.
     setFont(ctx, 40, 700);
-    ctx.fillStyle = rgba(PALETTE.ink, 0.9);
+    ctx.fillStyle = rgba(PALETTE.cardInk, 0.9);
     ctx.fillText('493 others', grayX, gy + 356);
     setFont(ctx, 40, 600);
-    ctx.fillStyle = rgba(PALETTE.ink, 0.85);
+    ctx.fillStyle = rgba(PALETTE.cardInk, 0.85);
     const sw2 = ctx.globalAlpha;
     ctx.globalAlpha = sw2 * clamp01((t - 2400) / 600);
     ctx.fillText('sorted by return', grayX, gy + 404);
@@ -4368,7 +4368,7 @@ export function fundSplitScene(g: SceneCtx): void {
         ctx.save();
         ctx.globalAlpha = apS;
         // the axis baseline — the bars' and the wall's common floor
-        ctx.strokeStyle = rgba(PALETTE.ink, 0.72);
+        ctx.strokeStyle = rgba(PALETTE.cardInk, 0.72);
         ctx.lineWidth = 3;
         ctx.lineCap = 'round';
         ctx.beginPath();
@@ -4382,7 +4382,7 @@ export function fundSplitScene(g: SceneCtx): void {
         ctx.moveTo(slR - 26, fl); ctx.lineTo(slR - 26, fl + 14);
         ctx.stroke();
         // the hairline border — the block becomes a framed instrument
-        ctx.strokeStyle = rgba(PALETTE.ink, 0.40);
+        ctx.strokeStyle = rgba(PALETTE.cardInk, 0.40);
         ctx.lineWidth = 2;
         roundRect(ctx, slL, slT, slR - slL, slB - slT, 18);
         ctx.stroke();
@@ -4417,7 +4417,7 @@ export function fundSplitScene(g: SceneCtx): void {
       ctx.translate(gx + i * 78 + 28, gy + 154);
       ctx.rotate(-Math.PI / 2);
       setFont(ctx, LABEL_FLOOR, 700);
-      ctx.fillStyle = PALETTE.ink;
+      ctx.fillStyle = PALETTE.cardInk;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(nm.toUpperCase(), 0, 0);
@@ -4433,7 +4433,7 @@ export function fundSplitScene(g: SceneCtx): void {
       const brY = gy - 16;
       ctx.save();
       ctx.globalAlpha = seamA;
-      ctx.strokeStyle = PALETTE.gold;
+      ctx.strokeStyle = PALETTE.goldDeep;
       ctx.lineWidth = 3;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -4500,7 +4500,7 @@ export function fundSplitScene(g: SceneCtx): void {
     // the 104px chip (baselines y+50/y+80, descenders ≈88 < 104) and the
     // script glance strings are sized to wrap cleanly.
     setFont(ctx, 34, 600);
-    ctx.fillStyle = PALETTE.inkSoft;
+    ctx.fillStyle = PALETTE.cardInkSoft;
     const glance = String(st.label ?? '').split(' · ')[0];
     const maxLW = W * 0.09 + 420 - 24 - (W * 0.09 + 32 + bigW + 22);
     if (maxLW > 140) {
@@ -4547,7 +4547,7 @@ export function fundSplitScene(g: SceneCtx): void {
       roundRect(ctx, W / 2 - tw / 2 - 28, chy, tw + 56, 54, 27);
       ctx.fill();
       ctx.lineWidth = 2.5;
-      ctx.strokeStyle = PALETTE.gold;
+      ctx.strokeStyle = PALETTE.goldDeep;
       roundRect(ctx, W / 2 - tw / 2 - 28, chy, tw + 56, 54, 27);
       ctx.stroke();
       ctx.fillStyle = PALETTE.goldDeep;

@@ -88,6 +88,10 @@ let feedViolations = 0;
 // before the P4 phase below.
 let silhouetteViolations = 0, faceSemanticViolations = 0, handInkViolations = 0,
     motionViolations = 0, anchorViolations = 0;
+// U4 (review B7 — GHOST PUSHES): every REACTIONS key must resolve to a beat
+// that DRAWS the host. A reaction window on a hostless scene pushes the
+// camera toward empty coordinates with a DOF sharp disc around nothing.
+let reactionViolations = 0;
 const VALUE_EVIDENCE = [];
 const FEED_EVIDENCE = [];
 
@@ -182,7 +186,7 @@ function feedContentPct() {
 
 const OPTS = {
   captions: 'karaoke',
-  channelName: 'The Data Desk',
+  channelName: 'The Private Ledger',
   nextVideoTitle: 'The 7 Companies That ARE the Market',
   watermark: true,
   progressBar: true,
@@ -854,6 +858,43 @@ if (guard && !process.argv.includes('--no-sweep')) {
   );
 }
 
+// ── U4 (review B7 — GHOST PUSHES): REACTIONS INTEGRITY ──────────────────────
+// Every REACTIONS key must resolve to a beat that DRAWS the host inside the
+// reaction window — the close-up pushes toward the presenter's chest zone,
+// and a hostless target pushes the camera at empty wall with a DOF sharp
+// disc around nothing. A key with no matching beat (a dead key carried over
+// from another film) fails the same way.
+console.log('\n── REACTIONS INTEGRITY ──');
+{
+  const { REACTIONS } = require(path.join(BUILD, 'scene-context.js'));
+  for (const key of Object.keys(REACTIONS)) {
+    const spec = REACTIONS[key];
+    const b = tl.beats.find((x) => x.beat.scene.sceneKey === key);
+    if (!b) {
+      reactionViolations++;
+      console.error(`  !! REACTIONS GATE — ${key}: no beat carries this sceneKey (dead key — delete it or rekey it)`);
+      continue;
+    }
+    // render at the window's centre, same window math as reactionStart()
+    const d = b.endMs - b.startMs;
+    const dur = Math.min(spec.durMs, Math.max(900, d * 0.3));
+    let start = Math.max(1400, d * spec.atFrac);
+    start = Math.min(start, Math.max(800, d - dur - 250));
+    const tMid = Math.round(b.startMs + start + dur * 0.5);
+    guard.collisionGuard.enabled = true;
+    guard.resetGuard(`reaction@${key}`);
+    drawFrame(ctx, tl, tMid, OPTS);
+    const rects = typeof guard.guardRects === 'function' ? guard.guardRects() : [];
+    const hasHost = rects.some((r) => r.cls === 'host' || String(r.id).startsWith('stickman@'));
+    if (hasHost) {
+      console.log(`  [reactions] ${key}: host registered inside the reaction window`);
+    } else {
+      reactionViolations++;
+      console.error(`  !! REACTIONS GATE — ${key}: the reaction window fires at ${(tMid / 1000).toFixed(1)}s but NO host rect is registered — ghost push (rekey it onto a host beat or draw the host)`);
+    }
+  }
+}
+
 // ── PHASE 1 evidence table: every registered figure staging + prop decision,
 // printable per evidence frame (the BEFORE/AFTER review reads this table).
 console.log('\n── PHASE 1 REGISTRIES (scale law + prop ledger) ──');
@@ -1037,8 +1078,8 @@ function iou(a, b) {
 }
 
 if (guardViolations || metricViolations || scaleViolations || propViolations || occupancyViolations || valueViolations || feedViolations
-  || silhouetteViolations || faceSemanticViolations || handInkViolations || motionViolations || anchorViolations) {
-  console.error(`\n✗ RENDER CHECK FAILED: ${guardViolations} collision(s), ${metricViolations} metric violation(s), ${scaleViolations} scale-law violation(s), ${propViolations} prop-ledger violation(s), ${occupancyViolations} occupancy violation(s), ${valueViolations} value-mass violation(s), ${feedViolations} feed-density violation(s), ${silhouetteViolations} silhouette(s), ${faceSemanticViolations} face-semantic(s), ${handInkViolations} hand-ink(s), ${motionViolations} motion(s), ${anchorViolations} anchor(s) — fix the scene layout before rendering.`);
+  || silhouetteViolations || faceSemanticViolations || handInkViolations || motionViolations || anchorViolations || reactionViolations) {
+  console.error(`\n✗ RENDER CHECK FAILED: ${guardViolations} collision(s), ${metricViolations} metric violation(s), ${scaleViolations} scale-law violation(s), ${propViolations} prop-ledger violation(s), ${occupancyViolations} occupancy violation(s), ${valueViolations} value-mass violation(s), ${feedViolations} feed-density violation(s), ${silhouetteViolations} silhouette(s), ${faceSemanticViolations} face-semantic(s), ${handInkViolations} hand-ink(s), ${motionViolations} motion(s), ${anchorViolations} anchor(s), ${reactionViolations} reaction(s) — fix the scene layout before rendering.`);
   process.exit(1);
 }
 

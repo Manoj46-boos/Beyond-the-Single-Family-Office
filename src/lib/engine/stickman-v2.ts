@@ -1417,6 +1417,11 @@ export function drawStickmanV2(
      * walk hosts set this; diagram characters (ownerWorker figures, the
      * coffee guy) do NOT — they stand ON their data by design. */
     hostBody?: boolean;
+    /** U3 (review B8): opt OUT of the figure floor — the 45px-at-the-gate
+     * minimum every foreground figure carries. Background cast only
+     * (tiny diagram figures standing on their own data); every host,
+     * companion or presenter, keeps the floor. */
+    noFigureFloor?: boolean;
     /** PANEL-12 / P1-1+P1-4: the walk stride phase (0..1 per stride pair)
      * while this figure is walking. Drives (a) scarf wave amplitude ×1.8
      * (velocity coupling — cloth moves when the body moves) and (b) the
@@ -1621,6 +1626,23 @@ export function drawStickmanV2(
   // its stage exactly when the frame is about the figure.
   let cx = cx0;
   let groundY = groundY0;
+  // U3 (review B8 — THE FIGURE FLOOR): the same screen-space law the hands
+  // and the face already carry. Pixel-measured, a drawn presenter spans
+  // ~265px of ink per rig unit (a 1.17-rig companion measures 310px, i.e.
+  // 52px on the 320px phone-feed twin), so the 45px nameable-figure floor
+  // at the gate = 270px at 1080 = rig 1.02; the floor enforces 1.05 with
+  // margin. Any foreground figure staged below it lifts automatically —
+  // the figure grows UP from its ground line, and every contact / pointAt
+  // solve re-solves at the new scale, so the verbs keep landing. The tiny
+  // background cast (diagram figures standing on their own data) opts out
+  // with noFigureFloor.
+  // HONEST NOTE (acceptance): the review's B8 "9-12px specks" measured the
+  // registered FEET BAND (37·scale), not the figure — the shipped companions
+  // already cleared 45px at the gate. The floor stays as the law that keeps
+  // any future staging from regressing under it.
+  if (!r.noFigureFloor && scale < 1.05) {
+    scale = 1.05; // the 45px-at-the-gate companion floor, with margin
+  }
   if (r.parallax) {
     const pAmt = r.parallaxAmt ?? 0.4;
     cx += camState.dx * pAmt;
@@ -2273,11 +2295,17 @@ export function drawStickmanV2(
       // one-glyph brand mark the report's identity prescription names.
       // Small, dark-on-gold, pure geometry; it reads as the channel's mark
       // at editorial scale and retires below it (no feed mush).
-      // the TIE CLASP — a small brass bar across the blade at hero rigs
-      if (scale >= 2.2) {
+      // the TIE CLASP — a small brass bar across the blade.
+      // U7 (review B13 — THE BRAND AT WORKING RIGS): the clasp dropped out
+      // below rig 2.2, exactly the companion stagings where the figure
+      // needed a nameable brand cue most (the identity lived on the
+      // editorial close-ups alone). The gate lowers to 1.2 with the line
+      // width riding a feature floor, so the brass knot reads at every
+      // staging the figure himself reads at.
+      if (scale >= 1.2) {
         const cx2 = rX(0.62, 0), cy2 = rY(0.62, 0);
         ctx.strokeStyle = PALETTE.goldDisplay;
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = Math.max(2.2, 2.6 / Math.max(0.6, scale));
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(cx2 - wS * 0.10, cy2);
