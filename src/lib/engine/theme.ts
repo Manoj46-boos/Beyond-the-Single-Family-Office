@@ -386,6 +386,64 @@ export function fitText(
   return s;
 }
 
+/**
+ * U-1 (report Part 3 Upgrade 1 — THE FRAME-SAFE TEXT LAW). Every text that
+ * can approach a frame edge routes through here. Three guarantees:
+ *   1. shrinks to maxW (never overflows its column);
+ *   2. x clamps into the 1920×1080 SAFE area, so no word is ever cut by the
+ *      frame edge regardless of what the caller computed;
+ *   3. the drawn rect registers with the collision guard (the guard's
+ *      text-vs-frame check catches anything that still escapes).
+ * `b` clears the caption band (captionY 952 + pill height); `t` clears the
+ * room rail; `l`/`r` are the brass-rule gutters.
+ */
+export const SAFE = { l: 110, r: 110, t: 96, b: 172 };
+
+export function safeFitText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  opts?: {
+    size?: number;
+    weight?: 300 | 400 | 600 | 700;
+    maxW?: number;
+    family?: string;
+    fill?: string;
+    align?: CanvasTextAlign;
+    /** the frame width/height when not 1920×1080 (preview scales pass 1280×720) */
+    frameW?: number;
+    frameH?: number;
+  }
+): { x: number; size: number; w: number } {
+  const {
+    size = 34, weight = 600, maxW = 1560, family = FONT_UI,
+    fill = PALETTE.ink, align = 'left',
+    frameW = 1920, frameH = 1080,
+  } = opts ?? {};
+  const k = frameW / 1920;
+  const safeL = SAFE.l * k, safeR = SAFE.r * k, safeW = maxW * k;
+  let s = size;
+  setFont(ctx, s, weight, family);
+  let w = ctx.measureText(text).width;
+  while (w > safeW && s > TYPE_FLOOR) {
+    s -= 2;
+    setFont(ctx, s, weight, family);
+    w = ctx.measureText(text).width;
+  }
+  // clamp x so the glyphs land fully inside [safeL, frameW - safeR]
+  if (align === 'left') x = Math.min(Math.max(x, safeL), frameW - safeR - w);
+  else if (align === 'right') x = Math.max(Math.min(x, frameW - safeR), safeL + w);
+  else x = Math.min(Math.max(x, safeL + w / 2), frameW - safeR - w / 2);
+  ctx.textAlign = align;
+  ctx.fillStyle = fill;
+  ctx.fillText(text, x, y);
+  const rx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  registerRect(`safe:${text.slice(0, 18)}`, rx, y - s, w, s * 1.2);
+  void frameH;
+  return { x, size: s, w };
+}
+
 /** Draws a small pill chip; returns total width. */
 export function chip(
   ctx: CanvasRenderingContext2D,
@@ -423,6 +481,14 @@ export function chip(
   const dotW = iconDot ? size * 0.9 + 10 : 0;
   const w = tw + padX * 2 + dotW;
   const h = size + padY * 2;
+  // F08 root cause (report 2.2): chip() inherits whatever ctx.textAlign the
+  // caller left behind — after headline() sets 'center', the chip's text
+  // rendered CENTERED at (x+padX), spilling its left half outside the pill
+  // ("1 accountant" shipped as "ountant"). The chip now always draws LEFT-
+  // aligned from its own pad — every chip in the film is immune to caller
+  // state.
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
   registerRect(`chip:${text.slice(0, 14)}`, x, y, w, h);
   if (opts.settle) {
     const sq = settleSquash(opts.settle.t - opts.settle.landT);

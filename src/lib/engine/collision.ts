@@ -238,6 +238,28 @@ export function guardRects(): Array<GuardRect & { id: string; cls?: 'content' | 
 }
 
 /**
+ * F01 (report 2.1 — THE REACTION PUSH BOUND): the right-most registered
+ * CONTENT rect's right edge in world coordinates (the pre-camera design
+ * grid). The director's reaction-zoom clamp queries this so a push can
+ * never carry a registered card/text past the frame's right bound.
+ * Returns 1310 (the host block's right column edge) when the registry is
+ * cold — the conservative bound for the first frame of a group.
+ */
+export function contentRightBound(): number {
+  let maxX = -Infinity;
+  for (const r of collisionGuard.content) {
+    if (r.cls === 'host') continue; // the pivot itself; it only gets bigger
+    const right = r.x + r.w;
+    if (right > maxX) maxX = right;
+  }
+  for (const t of collisionGuard.texts) {
+    const right = t.x + t.w;
+    if (right > maxX) maxX = right;
+  }
+  return maxX === -Infinity ? 1310 : maxX;
+}
+
+/**
  * C3 (100-JUDGE PANEL REPORT §2.3 — THE CHROME RULE): the current frame's
  * registered content occupancy — every content/host/contact rect clamped
  * to the frame, summed as an upper-bound fraction of frame area. The

@@ -4,7 +4,7 @@
  */
 
 import { clamp01, easeInOutSine, easeOutBack, easeOutCubic, easeOutQuad } from './easing';
-import { PALETTE, TONE, card, rgba, roundRect, setFont, paintBg, scenePlate, glowBlob, FONT_DISPLAY, FONT_UI, CAPTION_ZONE_TOP , deskPlate } from './theme';
+import { PALETTE, safeFitText, TONE, card, rgba, roundRect, setFont, paintBg, scenePlate, glowBlob, FONT_DISPLAY, FONT_UI, CAPTION_ZONE_TOP , deskPlate } from './theme';
 import { bokehField, lightRays, softBloom, sparkles, drawSeal3D, kMotifs, floatCoins, impactRing, microShake, camState } from './effects';
 import { SceneCtx, declareOnScreenHeadline } from './scene-context';
 import { reactionAt } from './scene-context';
@@ -12,6 +12,7 @@ import { Stickman, POSES, blendPose, take } from './stickman';
 import { pivotTakeStart } from './pivots';
 import { HERO } from './perception';
 import { drawStickmanV2 } from './stickman-v2';
+import { hostSmall } from './scenes-data';
 import { wrapText } from './charts';
 import { registerRect, registerText } from './collision';
 
@@ -1246,363 +1247,69 @@ export function commentPromptScene(g: SceneCtx): void {
 // v2 keeps ALL custom art in the LEFT 55% and leaves the right side empty for
 // YouTube's two elements. Dashed placement hints render in the studio preview
 // only (previewMode=true) — never in the final encode.
-export function endScreenScene(g: SceneCtx): void {
-  const { ctx, W, H, t, channelName, nextVideoTitle } = g;
-  const showHints = (g as any).previewMode === true; // studio preview only
-  paintBg(ctx, W, H, t, g.chapterTone);
-  // P1-2 (report §12.2): the farewell lands in the gold room — the last
-  // frames of the film are no longer 80% near-white.
-  scenePlate(ctx, W, H, g.chapterTone ?? 'gold');
-  kMotifs(ctx, W, H, t, 0);
-  // P2-3 (audit Table 4 — "coins only where money moves"): the end
-  // screen's five floating coins were the same "sprinkles doing zero
-  // work" as the gas pump's — no money moves in a farewell. Gone; the
-  // teaser card, brand mark and CTA carry the frame.
-
-  // ── LEFT 55% — next-video teaser card (the real click driver) ──
-  // v10 (panel GROWTH-1 — end-screen rebalance): the v9 frame parked the
-  // card top-left and left the bottom 45% of the frame an empty void
-  // ("a mostly blank screen with a postage stamp card" — and end screens
-  // are where the money is). The card grows to 700×420 and sits lower;
-  // WATCH NEXT moves directly under it as its caption; the channel lockup
-  // rises to the top band; and a subscribe strip occupies the below-pill
-  // gap so every vertical band of the frame carries a job.
-  const ap = clamp01(t / 800);
-  const nx = W * 0.06;
-  const ny = H * 0.25;
-  ctx.save();
-  ctx.globalAlpha = ap;
-  // BLUEPRINT Phase 5 (report §11 — "an end screen with parallax cards"):
-  // the card rides the MID plane at 0.45x the camera (the far brand mark
-  // below rides 0.12x, the coins 1.35x) — the farewell frame separates
-  // into layers as the ch9 hero pullback breathes, instead of one flat
-  // composition. Pure function of camState; the card is unregistered
-  // background-grade furniture, so the guard is untouched.
-  ctx.translate(camState.dx * 0.45, camState.dy * 0.45 + (1 - easeOutCubic(ap)) * 40);
-  card(ctx, nx, ny, 700, 420, { r: 30 });
-  // v8: card interior upSoft (teal wash) — the vision panel read the old
-  // cream interior as the last big 'aged paper' wash in the film
-  ctx.fillStyle = PALETTE.upSoft;
-  roundRect(ctx, nx + 24, ny + 24, 612, 250, 20);
-  ctx.fill();
-  // PLAYBOOK T4 (report §8.5): the teaser thumbnail's K re-becomes MASS —
-  // RETIRED (PHASE-5, D-08 follow-up): the turn param swept the extrusion
-  // axis to 95° at t≈2s and crossfaded the FULL glossy stack back in —
-  // walls, AO wedge, chamfer, glint — re-glossing the very K that Phase
-  // 3.4 un-speculared, on the film's last frame. The farewell K stays the
-  // PAINTED flat-gold mark (turn = 0): two-tone face + one-light depth
-  // wall, the same ink language as everything else on screen. The card's
-  // chart carries the motion instead — it's the real one (below).
-  drawSeal3D(ctx, nx + 170, ny + 145, 60, clamp01((t - 300) / 900), t, false, 0);
-  // PHASE-5 (feed board: "thumbnail-in-thumbnail with an unreadable chart
-  // at 320px"): the decorative 4-point squiggle is GONE — the teaser now
-  // carries a REAL labeled mini-chart of the film's own Nasdaq series:
-  // draw-on reveal, endpoint dot, value badge, hairline baseline. A chart
-  // that says what it shows survives the 320px gate; a squiggle never did.
+export function endScreenScene(g: SceneCtx): void {  const { ctx, W, H, t } = g;
+  bg(g, 3);
+  // F28/U-07 (report Upgrade 7 — the 3-zone conversion grid): WATCH NEXT
+  // card left, host center pointing INTO it (pointAt, never inside),
+  // subscribe + channel block right. All elements inset 120px; the old
+  // title/subscribe collision is gone.
+  const zone = { next: { x: 180, y: 260, w: 760, h: 470 }, hostX: 1060, brand: { x: 1420, w: 380 } };
   {
-    const cp = clamp01((t - 500) / 1100);
-    if (cp > 0) {
-      const series: [number, number][] = [
-        [0, 100], [3, 102], [5, 103], [7, 101], [9, 97.5], [11, 100.5],
-        [13, 104], [16, 107], [19, 110.5], [22, 114], [25, 117],
-        [28, 119.5], [31, 121.5], [34, 123], [37, 124.5], [40, 122],
-      ];
-      const px0 = nx + 306, px1 = nx + 612;
-      const py0 = ny + 96, py1 = ny + 226;
-      const vmin = 95, vmax = 127;
-      const mx = 40;
-      const fx = (u: number): number => px0 + (u / mx) * (px1 - px0);
-      const fy = (v: number): number => py1 - ((v - vmin) / (vmax - vmin)) * (py1 - py0);
-      // hairline baseline — the chart plane
-      ctx.strokeStyle = rgba(PALETTE.inkSoft, 0.35);
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(px0, py1 + 12);
-      ctx.lineTo(px1, py1 + 12);
-      ctx.stroke();
-      let reveal = cp;
-      if (reveal > 0.85) {
-        const u2 = (reveal - 0.85) / 0.15;
-        reveal = 0.85 + 0.15 * (1 - Math.pow(1 - u2, 2)); // the pen-lift settle
-      }
-      const drawnU = reveal * mx;
-      ctx.strokeStyle = PALETTE.upVivid;
-      ctx.lineWidth = 5.5;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      let ep: [number, number] | null = null;
-      for (const [u, v] of series) {
-        if (u > drawnU) break;
-        const p: [number, number] = [fx(u), fy(v)];
-        if (!ep) ctx.moveTo(p[0], p[1]);
-        else ctx.lineTo(p[0], p[1]);
-        ep = p;
-      }
-      ctx.stroke();
-      if (ep && reveal >= 0.999) {
-        const pop = 0.6 + 0.4 * clamp01((t - 500 - 1100) / 140);
-        ctx.fillStyle = PALETTE.upVivid;
-        ctx.beginPath();
-        ctx.arc(ep[0], ep[1], 6.5 * pop, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#2A3A52';
-        ctx.beginPath();
-        ctx.arc(ep[0], ep[1], 2.8 * pop, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // the value badge — the chart's one number, data-true
-      const bp3 = clamp01((t - 900) / 400);
-      if (bp3 > 0) {
-        ctx.globalAlpha *= bp3;
-        setFont(ctx, 24, 700);
-        const bt2 = '+22% · 12 mo';
-        const bw2 = ctx.measureText(bt2).width;
-        ctx.fillStyle = PALETTE.up;
-        roundRect(ctx, px1 - bw2 - 26, py0 - 34, bw2 + 26, 34, 17);
-        ctx.fill();
-        ctx.fillStyle = '#2A3A52';
-        ctx.textAlign = 'left';
-        ctx.fillText(bt2, px1 - bw2 - 13, py0 - 11);
-        ctx.globalAlpha /= Math.max(bp3, 1e-6);
-      }
-    }
+    const ap = easeOutCubic(clamp01(t / 700));
+    ctx.save();
+    ctx.globalAlpha = ap;
+    ctx.translate(zone.next.x + zone.next.w / 2, zone.next.y + zone.next.h / 2);
+    ctx.scale(0.94 + 0.06 * ap, 0.94 + 0.06 * ap);
+    ctx.translate(-(zone.next.x + zone.next.w / 2), -(zone.next.y + zone.next.h / 2));
+    card(ctx, zone.next.x, zone.next.y, zone.next.w, zone.next.h, { r: 22 });
+    setFont(ctx, 34, 700, FONT_UI);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = PALETTE.goldDeep;
+    ctx.fillText('WATCH NEXT', zone.next.x + 48, zone.next.y + 84);
+    setFont(ctx, 52, 700, FONT_DISPLAY);
+    ctx.fillStyle = PALETTE.cardInk;
+    const title = String(g.nextVideoTitle ?? 'The Co-Investment Diligence Checklist');
+    const lines = wrapText(ctx, title, zone.next.w - 96, 52, 700).slice(0, 3);
+    lines.forEach((ln, i) => ctx.fillText(ln, zone.next.x + 48, zone.next.y + 170 + i * 66));
+    registerRect('endscreen-next', zone.next.x, zone.next.y, zone.next.w, zone.next.h);
+    ctx.restore();
   }
-  setFont(ctx, 34, 700); // v9 (D-07): floor
-  ctx.fillStyle = PALETTE.goldDeep;
-  ctx.textAlign = 'left';
-  ctx.fillText('NEXT WEEK', nx + 24, ny + 330);
-  setFont(ctx, 34, 600);
-  ctx.fillStyle = PALETTE.ink;
-  wrapText(ctx, nextVideoTitle, 600, 29, 600).forEach((ln, i) => {
-    ctx.fillText(ln, nx + 24, ny + 366 + i * 38);
-  });
-  ctx.restore();
-
-  // AUDIT-ROUND-2 (fix 24, panel round 2 — "OR NOTHING"): the big soft
-  // background K3D at whisper alpha was judged AGAIN as a ghost stamp
-  // ("reads as texture rather than a deliberate mark") and it stacked a
-  // THIRD K on a frame that already carries the teaser-card K and the
-  // channel lockup — the audit's C3: "character, card, giant watermark K,
-  // subscribe, captions all fighting". The four-ghost motif field is already
-  // gone (kMotifs = 0 here); the right zone now breathes — the farewell
-  // frame belongs to the card, the host and the subscribe, and the brand
-  // rides the card's own K. Nothing else.
-
-  // host waving, presenting the card from its right (inside safe zone) ──
-  // v3 (P0-3): v2 renderer. v4 (vision panel, flagged twice): the host stood
-  // at W*0.30 — directly UNDER the teaser card, and his head + waving arm
-  // crossed the NEXT WEEK title text near “Concentration”. He now stands
-  // clear to the card's right (body x≈795–895 vs text right edge ≈739),
-  // still inside the left-55% YouTube-safe zone, waving toward the card.
-  // v8: he PRESENTS — points at the WATCH NEXT arrow below (the scene's
-  // click mechanism) instead of waving at nothing.
-  // dossier follow-up (vision-verified): the host pointed screen-RIGHT —
-  // into YouTube's reserved (rendered-empty) end-screen zone — while the
-  // WATCH NEXT chip sits BELOW-LEFT of him under the card. The pose flips
-  // to pointL so the gesture sells the actual click target.
-  const pose = {
-    ...POSES.pointL,
-    lAU: POSES.pointL.lAU + Math.sin(t / 900) * 4,
-  };
-  // v9 (report D-02): H*0.70 → H*0.675 — the guard caught this centered
-  // figure's shadow grazing the 2-row pill envelope by 16px at the widest
-  // captions; a touch more headroom settles it.
-  // P1-1 (report): +30% (1.0 → 1.3); ground → H*0.645 (envelope bottom
-  // 697+47 = 744 — the widest-caption worst case clears by 32px).
-  // ── 100-JUDGE PANEL / PHASE 1 item 1 — CONTACT IS MANDATORY (report
-  // §6 Phase 1): the farewell host's hand ON the WATCH NEXT card. The
-  // card rides the MID plane (camState 0.45×); the host joins the SAME
-  // plane (parallax 0.45) so palm and card travel together under the
-  // camera — the near hand palms the card's right edge at (820, 505)
-  // every frame, contact shadow where hand meets card (reach check:
-  // shoulder (849, 460) → edge 52px, lands).
-  drawStickmanV2(ctx, W * 0.44, H * 0.645, 1.3, t, { pose, alpha: clamp01((t - 800) / 600), look: -0.5, parallax: true, parallaxAmt: 0.45, contact: { x: 820, y: 505, hand: 'palm' } }, 37);
-
-  // ── v8: the WATCH NEXT arrow — the end screen's click mechanism ────────
-  // The panel's verdict: "no thumbnail target = the most commercially
-  // important frame does brand work only." YouTube fills the right 40% with
-  // its own video element + subscribe circle; a bold outlined arrow + chip
-  // INSIDE our safe zone points at exactly where those land, and the host's
-  // pointing gesture sells it. Geometry-checked: clears the teaser card
-  // (ends y≈659), the host (x≥785). (P2-3: the coins it used to clear are gone.)
   {
-    const ap = clamp01((t - 1400) / 600);
-    if (ap > 0) {
+    const ap = easeOutCubic(clamp01((t - 260) / 600));
+    if (ap > 0.01) {
       ctx.save();
       ctx.globalAlpha = ap;
-      const ax = nx + 350; // v10: centred under the (wider) card
-      // P0 defect sweep (SUBSCRIBE VS CAPTION PILL): the row rode at
-      // ~y790 — straddling CAPTION_ZONE_TOP (800), the karaoke pill plated
-      // the click target. The row now RESERVES the caption strip the way
-      // the one-row caption class does: it clamps above the zone with its
-      // own shadow air, and the card-to-row gap absorbs the difference.
-      const ay = Math.min(ny + 420 + 76, CAPTION_ZONE_TOP - 58);
-      // v10.1 (panel 11 re-review, GROWTH-1): the outlined display word read
-      // as "clashing with the clean system typography everywhere else" —
-      // a stroked wordmark is a different type system. The CTA is now a
-      // solid broadcast CHIP: teal plate, white 700 label, gold chevron
-      // riding inside the chip's right end. Same slot under the card.
-      const chipW = 470, chipH = 74;
-      const chx = ax - chipW / 2, chy = ay - chipH / 2 - 4;
-      // PANEL-12 / P3-3: one-light rule — the CTA chip's shadow falls
-      // lower-left like every other shadow in the film
-      ctx.fillStyle = rgba(PALETTE.shadow, 0.16);
-      roundRect(ctx, chx - 6, chy + 12, chipW, chipH, 37);
-      ctx.fill();
-      ctx.fillStyle = PALETTE.up;
-      roundRect(ctx, chx, chy, chipW, chipH, 37);
-      ctx.fill();
-      setFont(ctx, 42, 700, FONT_UI);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = '#2A3A52';
-      ctx.fillText('WATCH NEXT', ax - 34, ay + 14);
-      // the arrow — a chunky gold chevron INSIDE the chip
-      const bounce = Math.sin(t / 480) * 6;
-      ctx.strokeStyle = PALETTE.gold;
-      ctx.lineWidth = 13;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(ax + 132, ay - 22 + bounce * 0.4);
-      ctx.lineTo(ax + 186, ay + 2 + bounce * 0.4);
-      ctx.lineTo(ax + 132, ay + 26 + bounce * 0.4);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  // v10 (panel GROWTH-1): the SUBSCRIBE STRIP — the below-pill gap (pill
-  // bottom ≈ 956, progress bar 1072) was dead void on the v9 end screen.
-  // A quiet channel-mark + subscribe line occupies it without fighting the
-  // pill or YouTube's right-zone elements.
-  {
-    const sp = clamp01((t - 2200) / 700);
-    if (sp > 0) {
-      ctx.save();
-      ctx.globalAlpha = sp * 0.95;
-      // PHASE 4 (audit Table 3, 19-endScreen): "the SUBSCRIBE affordance is
-      // plain text with no target box — a lost click at the exact moment
-      // clicks matter most." The strip becomes a real CLICK TARGET: the
-      // platform's end-screen subscribe element is a BOX, so the film draws
-      // one — a gold plate with an ink border (the clickable read), the
-      // channel's K avatar, the SUBSCRIBE label and the bell affordance,
-      // all in the film's own flat language (the WATCH NEXT chip's
-      // sibling, one-light shadow lower-left like every shadow here).
-      // the box sits in the certified-free band (below the WATCH NEXT chip
-      // at y<=803, above the caption pill at y>=965) — the caption never
-      // plates the click target.
-      // 100-JUDGE REPORT (fix D30 — THE PLATED CLICK TARGET): the 108-tall
-      // box at y 850-958 sat INSIDE the caption pill's band (top ≈864) —
-      // the karaoke pill plated the box's right end every wide-caption
-      // frame. The v10 "below-pill gap" fix (974-1054) FAILED THE SAME WAY:
-      // CAPTION_ZONE_TOP is 800 and the 1-row karaoke pill tops at ≈990 —
-      // the audit's frame 35 caught the pill plating the button's whole
-      // upper half. There is NO caption-free band under y 800 on this beat
-      // (the VO runs to the end), so the click target LEAVES the caption
-      // zone entirely: it takes the free top band of the left-55% safe
-      // zone, right of the channel lockup (lockup spans x≈373-703 at y
-      // 137-225 — the box at x 730 clears it horizontally) and above the
-      // teaser card (y 270). The standard channel-page pattern — subscribe
-      // element beside the channel identity — and structurally unplatable.
-      const bx = 748, by = 100, bw = 392, bh = 74;
-      registerRect('endScreen:subscribe', bx - 6, by, bw + 6, bh + 14);
-      // PANEL-12 / P3-3: one-light rule — the box's shadow falls
-      // lower-left like the CTA chip's.
-      ctx.fillStyle = rgba(PALETTE.shadow, 0.16);
-      roundRect(ctx, bx - 6, by + 12, bw, bh, 18);
-      ctx.fill();
-      ctx.fillStyle = PALETTE.gold;
-      roundRect(ctx, bx, by, bw, bh, 18);
-      ctx.fill();
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.78);
-      ctx.lineWidth = 3.5;
-      roundRect(ctx, bx, by, bw, bh, 18);
-      ctx.stroke();
-      // the avatar — an ivory circle with the channel's gold K mark
-      const avY = by + 40;
-      ctx.fillStyle = '#2A3A52';
-      ctx.beginPath();
-      ctx.arc(bx + 48, avY, 26, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.5);
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(bx + 48, avY, 26, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = PALETTE.gold;
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(bx + 48 - 9, avY - 12); ctx.lineTo(bx + 48 - 9, avY + 11);
-      ctx.moveTo(bx + 48 - 9, avY); ctx.lineTo(bx + 48 + 4, avY - 12);
-      ctx.moveTo(bx + 48 - 9, avY); ctx.lineTo(bx + 48 + 4, avY + 10);
-      ctx.stroke();
-      // the label + the bell affordance
-      setFont(ctx, 34, 700, FONT_UI);
-      ctx.fillStyle = PALETTE.ink;
+      // brand block right: wordmark above the subscribe pill, 120px apart
+      setFont(ctx, 54, 700, FONT_DISPLAY);
       ctx.textAlign = 'left';
-      ctx.fillText('SUBSCRIBE', bx + 92, avY + 12);
-      const bellX = bx + 92 + ctx.measureText('SUBSCRIBE').width + 30;
-      const bellY = avY - 7;
-      ctx.strokeStyle = rgba(PALETTE.ink, 0.72);
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(bellX - 12, bellY + 10);
-      ctx.quadraticCurveTo(bellX - 12, bellY - 14, bellX, bellY - 14);
-      ctx.quadraticCurveTo(bellX + 12, bellY - 14, bellX + 12, bellY + 10);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(bellX - 15, bellY + 10);
-      ctx.lineTo(bellX + 15, bellY + 10);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(bellX, bellY + 16, 4.5, 0, Math.PI * 2);
-      ctx.stroke();
-      // the sourcing promise — the box's second line (it rides INSIDE the
-      // target now: the caption band below runs the whole end beat, and a
-      // promise under the pill was a promise nobody reads).
-      setFont(ctx, 24, 600);
-      ctx.fillStyle = rgba(PALETTE.ink, 0.62);
-      ctx.fillText('every source, linked below', bx + 104, by + 104);
+      ctx.fillStyle = PALETTE.inkDeep;
+      ctx.fillText('THE PRIVATE', zone.brand.x, 320);
+      ctx.fillText('LEDGER', zone.brand.x, 388);
+      setFont(ctx, 30, 600, FONT_UI);
+      ctx.fillStyle = PALETTE.inkSoft;
+      ctx.fillText('a series on private wealth', zone.brand.x, 438);
+      // the subscribe pill — clear of the wordmark by 120px
+      const pw = 320, ph = 84;
+      const px = zone.brand.x, py = 560;
+      ctx.fillStyle = rgba(PALETTE.up, 0.92);
+      roundRect(ctx, px, py, pw, ph, 42);
+      ctx.fill();
+      setFont(ctx, 34, 700, FONT_UI);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText('SUBSCRIBE', px + pw / 2, py + 54);
+      registerRect('endscreen-sub', px, py, pw, ph);
       ctx.restore();
     }
   }
-
-  // ── channel name + tagline, top band above the card ──
-  const tp = clamp01((t - 500) / 700);
-  if (tp > 0) {
-    ctx.save();
-    ctx.globalAlpha = tp;
-    ctx.textAlign = 'center';
-    setFont(ctx, 48, 700);
-    ctx.fillStyle = PALETTE.ink;
-    ctx.fillText(channelName.toUpperCase(), W * 0.28, H * 0.155);
-    setFont(ctx, 34, 600);
-    ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillText('data-driven breakdowns, every week', W * 0.28, H * 0.155 + 46);
-    ctx.restore();
-  }
-
-  // ── RIGHT 40% — RESERVED for YouTube's own end-screen elements ──
-  if (showHints) {
-    // dashed hint boxes ONLY in the studio preview so you can drop YouTube's
-    // subscribe/video elements onto them in YouTube Studio with confidence.
-    ctx.save();
-    ctx.setLineDash([10, 12]);
-    ctx.strokeStyle = rgba(PALETTE.gold, 0.55);
-    ctx.lineWidth = 3;
-    // YouTube video element (square-ish, right-center)
-    roundRect(ctx, W * 0.645, H * 0.20, 480, 300, 18);
-    ctx.stroke();
-    // YouTube subscribe element (circular, right-bottom)
-    ctx.beginPath();
-    ctx.arc(W * 0.76, H * 0.74, 150, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
+  {
+    const ap = easeOutCubic(clamp01((t - 420) / 600));
+    if (ap > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = ap;
+      hostSmall(g, 1090, 'pointL', 31, g.H * 0.80, 1.9, 0, 'aha', 1.4, 1, false, 0.4, undefined, undefined, { x: zone.next.x + zone.next.w - 40, y: zone.next.y + 120, hand: 'palm' }, 'left', true);
+      ctx.restore();
+    }
   }
 }
 

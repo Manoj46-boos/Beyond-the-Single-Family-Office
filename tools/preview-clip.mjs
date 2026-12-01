@@ -45,7 +45,11 @@ for (const [f, family, weight] of [
 globalThis.document = { createElement: () => createCanvas(192, 192) };
 globalThis.OffscreenCanvas = class { constructor(w, h) { return createCanvas(w, h); } };
 
-const { SCRIPT } = require(path.join(BUILD, 'script-data.js'));
+// U-05 (report Upgrade 5): `--cut first` renders the 12-15min first-upload
+  // edit (FIRST_UPLOAD_CUT) instead of the full 26.6min film.
+  const USE_CUT = process.argv.includes('--cut') && process.argv[process.argv.indexOf('--cut') + 1] === 'first';
+  const { SCRIPT: FULL_SCRIPT, FIRST_UPLOAD_CUT } = require(path.join(BUILD, 'script-data.js'));
+  const SCRIPT = USE_CUT ? FIRST_UPLOAD_CUT : FULL_SCRIPT;
 const { splitSentences } = require(path.join(BUILD, 'easing.js'));
 const { buildTimeline } = require(path.join(BUILD, 'timeline.js'));
 const { drawFrame } = require(path.join(BUILD, 'director.js'));

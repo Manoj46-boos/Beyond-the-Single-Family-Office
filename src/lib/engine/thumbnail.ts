@@ -25,6 +25,7 @@
 import { PALETTE, FONT_UI, rgba, roundRect, setFont } from './theme';
 import { POSES } from './stickman';
 import { drawStickmanV2 } from './stickman-v2';
+import { drawSeal3D } from './effects';
 
 /** Tapered stroke helper (thick-to-thin polygon with round caps). */
 function taper(
@@ -84,22 +85,20 @@ export function fitCheck(
   return size;
 }
 
-/** The six v3 variants — A/B/C keep v2's proven wordings as controls.
- *  Panel re-review notes: badge sub-lines must stay ≤ 10 chars to read at
- *  320px feed size ("OF PROFIT GROWTH · 7 STOCKS" was mush); v5 earns its
- *  slot only with the short form.
- *  AUDIT-2 / §10.5 (report Phase 4): variant 0 becomes the CONTRADICTION
- *  PAIR the panel asked to bake in — "MARKET +20%. FEELING BROKE?" — the
- *  hook that survives 320px because each line is 3 words. */
+/** THE PRIVATE LEDGER's six variants — F03/U-02 (report 2.1 + Upgrade 2):
+ *  every hook sells THIS film (family offices for $5M–$50M), never the
+ *  first film's "FEELING BROKE?" market hook. Badge sub-lines stay ≤ 10
+ *  chars so they read at the 320px feed gate; each punch line is 2-3
+ *  words. The panel-tested contradiction-pair grammar is kept — only the
+ *  subject changes: a wealth number the viewer can't ignore, paired with
+ *  the cost/trap that completes it. */
 export const THUMB_VARIANTS: ThumbVariant[] = [
-  // AUDIT-ROUND-2 (fix 5, panel round 2): the question IS the punch; the
-  // number lives in the badge, ONCE, with its alarming completion.
-  { punch: ['FEELING', 'BROKE?'],             badge: { big: '+20%', label: '...for who?' } },
-  { punch: ['STILL', 'BROKE?'],              badge: { big: '+20%', label: 'S&P · 12 MO' } },
-  { punch: ['WHY AM I', 'BROKE?'],           badge: { big: '+22%', label: 'NASDAQ · 12 MO' } },
-  { punch: ['MARKET UP.', 'YOU?'],           badge: { big: '+20%', label: 'S&P · 12 MO' } },
-  { punch: ['RICH MARKET.', 'BROKE YOU.'],   badge: { big: '38%',  label: '10 STOCKS' } },
-  { punch: ['UP 20%.', 'BROKE ANYWAY?'],     badge: { big: '46%',  label: '7 STOCKS' } },
+  { punch: ['$5M IS NOT', 'RICH ENOUGH.'],  badge: { big: '$617K', label: 'the yearly cost' } },
+  { punch: ['WHO REALLY', 'MANAGES $50M?'], badge: { big: '4',      label: 'decision tiers' } },
+  { punch: ['THE $20B', 'FAMILY OFFICE.'],  badge: { big: '48 hrs', label: 'gone' } },
+  { punch: ['YOU DON\u2019T NEED', 'A FAMILY OFFICE.'], badge: { big: '0.5%', label: 'what you do' } },
+  { punch: ['INSIDE THE', 'PRIVATE LEDGER.'], badge: { big: '$5M\u2013$50M', label: 'the blueprint' } },
+  { punch: ['PAYING 2%', 'TO LOSE MONEY?'], badge: { big: 'the trap', label: 'nobody shows' } },
 ];
 
 /**
@@ -175,23 +174,14 @@ export function drawThumbnail(
     ctx.closePath();
     ctx.fill();
     // the K — the split IS the letterform: a giant gold K straddles the
-    // seam behind the figure (the brand story at thumbnail scale, 28%
-    // alpha so the fields and the figure keep their contrast)
+    // seam behind the figure — F03/U-02: the first film's K letterform is
+    // RETIRED as the thumbnail mark; this film's brand mark is the SEAL
+    // (drawSeal3D's double ring, imported from effects). Same 28% watermark
+    // register, same position behind the figure — the mark now matches the
+    // film the thumbnail sells.
     ctx.save();
     ctx.globalAlpha = 0.28;
-    ctx.strokeStyle = GOLD;
-    ctx.lineWidth = 46;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    const Kx = W * 0.31, Ky = H * 0.52, KS = H * 0.30;
-    ctx.beginPath();
-    ctx.moveTo(Kx - KS * 0.34, Ky - KS);
-    ctx.lineTo(Kx - KS * 0.34, Ky + KS);
-    ctx.moveTo(Kx - KS * 0.34, Ky - KS * 0.02);
-    ctx.lineTo(Kx + KS * 0.52, Ky - KS * 0.86);
-    ctx.moveTo(Kx - KS * 0.34, Ky - KS * 0.02);
-    ctx.lineTo(Kx + KS * 0.52, Ky + KS * 0.9);
-    ctx.stroke();
+    drawSeal3D(ctx, W * 0.31, H * 0.52, H * 0.34, 1, 4000, false);
     ctx.restore();
     // soft white seam on the diagonal
     ctx.save();
@@ -475,36 +465,15 @@ export function drawThumbnail(
     ctx.restore();
   }
 
-  // ── THE K — a small branded tag (fix 5): "K shrinks to a small branded
-  // tag". One crisp gold K mark, top-left corner, beside nothing — a
-  // signature, not a watermark. (Layout C's top-left is the number's —
-  // the tag moves top-right; layout A already carries the giant K, the
-  // tag stays for family consistency.)
+  // ── THE SEAL TAG — F03/U-02: the corner brand mark is THIS film's seal
+  // (the double-ring notary mark), not the first film's K letterform.
+  // Same corner, same gold register, the size the K tag used to occupy.
+  // (Layout C's top-left is the number's — the tag moves top-right.)
   {
-    const kx = layout === 'C' ? W - 84 - 60 : 84, ky = 116, ks = 54;
+    const kx = layout === 'C' ? W - 118 - 40 : 118, ky = 128, ks = 58;
     ctx.save();
-    ctx.strokeStyle = GOLD;
-    ctx.lineWidth = 10;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(kx, ky - ks);
-    ctx.lineTo(kx, ky + ks);
-    ctx.moveTo(kx, ky + ks * 0.08);
-    ctx.lineTo(kx + ks * 1.12, ky - ks * 0.92);
-    ctx.moveTo(kx, ky + ks * 0.08);
-    ctx.lineTo(kx + ks * 1.12, ky + ks * 0.92);
-    ctx.stroke();
-    // the one-light offset shadow — the mark declares, in the film's light
-    ctx.strokeStyle = rgba(GOLDD, 0.6);
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.moveTo(kx - 4, ky - ks);
-    ctx.lineTo(kx - 4, ky + ks);
-    ctx.moveTo(kx - 4, ky + ks * 0.08);
-    ctx.lineTo(kx - 4 + ks * 1.12, ky - ks * 0.92);
-    ctx.moveTo(kx - 4, ky + ks * 0.08);
-    ctx.lineTo(kx - 4 + ks * 1.12, ky + ks * 0.92);
-    ctx.stroke();
+    ctx.globalAlpha = 0.92;
+    drawSeal3D(ctx, kx, ky, ks, 1, 4000, false);
     ctx.restore();
   }
   void DOWN;

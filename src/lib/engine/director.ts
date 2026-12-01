@@ -12,7 +12,7 @@ import { drawParticles, emitterKindFor } from './particles';
 import { drawCaptions, drawChapterCard, drawChapterLabel, drawProgressBar, drawWatermark } from './textfx';
 import { Timeline, beatAt } from './timeline';
 import { SceneCtx, SceneDrawer, REACTIONS, reactionAt, resetHeadlineDedup } from './scene-context';
-import { collisionGuard, collisionGuard as guardRef, resetGuard, setGuardOverlay, setGuardCamera, collectViolations, registeredAreaFraction } from './collision';
+import { collisionGuard, collisionGuard as guardRef, resetGuard, setGuardOverlay, setGuardCamera, collectViolations, registeredAreaFraction, contentRightBound } from './collision';
 import { AMP, HERO } from './perception';
 // PHASE 1 (100-Judge audit Table 6): per-frame registry resets for the
 // scale law + the prop ledger (the harness asserts them per evidence frame).
@@ -585,12 +585,28 @@ function cameraV2(
   // fundSplit's right-column host can take the full travel. The guard
   // sweep (tools/render-check.mjs, dense exit/mid grid) is the referee.
   const rP = reactionAt(sceneKey, gt, groupDur);
-  // the pre-reaction camera (the reaction beat is guard-exempt — see the
-  // guardCamState publish below the exit grammar)
+  // F01 (report 2.1 — THE REACTION PUSH MUST SEE THE CONTENT): the pre-reaction
+  // camera is still captured for the exit grammar below, but the reaction
+  // transform itself now CLAMPS to the frame-safe bounds. The push pivots on
+  // the host; the text column sits world-fixed to his right, so its screen
+  // right edge under a push rs is:
+  //   screenRight = (widest - pivotX) * rs + 960 + camX * rs
+  // The amp walks DOWN until every registered content rect clears the frame's
+  // right bound (and the left bound via x=0).
   const prX = camX, prY = camY, prS = camScale;
   if (rP > 0) {
     const spec = REACTIONS[sceneKey];
-    const rs = 1 + spec.amp * rP;
+    const SAFE_R_PX = 110, SAFE_L_PX = 110;
+    let amp = spec.amp;
+    for (let tries = 0; tries < 8 && amp > 0.04; tries++) {
+      const rs = 1 + amp * rP;
+      const widest = contentRightBound();
+      const screenRight = (widest - spec.px) * rs + 960 + camX * rs;
+      const screenLeft = (0 - spec.px) * rs + 960 + camX * rs;
+      if (screenRight <= 1920 - SAFE_R_PX && screenLeft >= SAFE_L_PX) break;
+      amp *= 0.72;
+    }
+    const rs = 1 + amp * rP;
     camX = camX * rs + (960 - spec.px) * (rs - 1);
     camY = camY * rs + (540 - spec.py) * (rs - 1);
     camScale *= rs;
@@ -673,18 +689,23 @@ function cameraV2(
   camState.dx = camX * camScale;
   camState.dy = camY * camScale;
   camState.scale = camScale;
-  // guardCamState carries the PRE-REACTION camera for the collision guard:
-  // the reaction push is a 1.2s emotional BEAT — the same transient class
-  // as the cut punch (scalePunch), which the guard already exempts by
-  // design (it is not part of camState either). Steady framing (push,
-  // drift, whip, hero moves, exit grammar) is asserted exactly; the beat
-  // crops the way every close-up in flat-animation cinema does. The exit
-  // grammar and the reaction window never co-occur (gt 0.42d vs d-420),
-  // so the pre-reaction stash is exact whenever a reaction is live.
-  guardCamState.dx = rP > 0 ? prX : camX;
-  guardCamState.dy = rP > 0 ? prY : camY;
-  guardCamState.scale = rP > 0 ? prS : camScale;
-  ctx.translate(960 + camX, 540 + camY);
+  // guardCamState (F01/U-09, report 2.1 + Upgrade 9): carries the LIVE camera
+  // — including the reaction push, which now clamps inside the frame-safe
+  // bounds above (the amp walk-down). The guard asserts zoomed frames
+  // exactly like every other camera state; the pre-reaction exemption that
+  // shipped the clipped-headline frames on c7-mythhost is retired.
+  guardCamState.dx = camX;
+  guardCamState.dy = camY;
+  guardCamState.scale = camScale;
+  void prX; void prY; void prS; // retained for the exit-grammar history block
+  // F35 (report 2.3 — TEXT GHOSTING): fractional ctx.translate lands glyph
+  //  edges between pixels — the double-exposure read on headlines in motion.
+  //  Text-bearing scenes quantize the camera to whole pixels; figure/table
+  //  scenes keep subpixel drift for smoothness.
+  const TEXT_FAMILY = sceneType !== 'host';
+  const qX = TEXT_FAMILY ? Math.round(camX) : camX;
+  const qY = TEXT_FAMILY ? Math.round(camY) : camY;
+  ctx.translate(960 + qX, 540 + qY);
   ctx.scale(camScale, camScale);
   ctx.translate(-960, -540);
   // P1-9: the truck roll — applied around the frame centre after the

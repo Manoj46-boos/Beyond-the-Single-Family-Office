@@ -318,6 +318,20 @@ export function drawCaptions(
 }
 
 /** Chapter card — the 0.9s premium transition between sections. */
+/** U-05 (report Upgrade 5 — CHAPTER PROMISE TEASERS): one stat per chapter
+ *  card — the re-hook at every chapter boundary (retention research: re-hook
+ *  every 60-90s; a chapter card with a promise stat earns the next click). */
+const CHAPTER_TEASERS: Record<number, string> = {
+  1: 'a family office is a company — with payroll',
+  2: 'the JPM cost table — save this one',
+  3: 'the 1907 family that ran this experiment',
+  4: 'the four-tier decision ladder',
+  5: 'the co-investing fine print',
+  6: 'top-quartile buyouts: 8% · the S&P: 18%',
+  7: 'the 70% stat is not audited',
+  8: 'the playbook, compressed',
+};
+
 export function drawChapterCard(
   ctx: CanvasRenderingContext2D,
   W: number,
@@ -413,7 +427,12 @@ export function drawChapterCard(
   // 0.20 alpha — a committed tonal mass behind the numeral/title stack
   // (the same ghost-grammar the film already runs on statements), so the
   // card reads as THE FILM'S frame at every scale, not a loading screen.
-  drawSeal3D(ctx, W / 2, H * 0.40, 300, 0.55, t, false);
+  // F30 (report 2.2): the seal grows to FULL scale with the double ring
+  // readable — 0.55 read as a blank cream disc on the card.
+  // F30: full-grow seal (double ring readable), sized and lifted so the
+  // title clears it — at s=300 the ring's bottom crossed the title line and
+  // the folio strokes read as a face.
+  drawSeal3D(ctx, W / 2, H * 0.335, 205, 1, t, false);
   // PHONE-GATE (the 27% empty band, frame 20): the card's BOTTOM zone
   // carried no committed ink after the B19 atmosphere cut. The chapter's
   // own complement accent (the designed per-chapter object — gold K,
@@ -495,7 +514,20 @@ export function drawChapterCard(
   // 20-chaptercard). The family now rides the shrink loop.
   const size = fitShrink(ctx, title, W - 400, 62, FONT_DISPLAY);
   void size;
-  ctx.fillText(title, W / 2, H * 0.56);
+  ctx.fillText(title, W / 2, H * 0.635);
+  // U-05 (report Upgrade 5 — the chapter promise teaser): one stat under
+  // the title — the re-hook that earns the next chapter's watch time.
+  const teaser = CHAPTER_TEASERS[index];
+  if (teaser) {
+    const tA = clamp01((t - 420) / 420) * (1 - easeInOutSine(out));
+    ctx.save();
+    ctx.globalAlpha = tA;
+    setFont(ctx, 34, 600, FONT_UI);
+    ctx.fillStyle = PALETTE.goldInk;
+    ctx.textAlign = 'center';
+    ctx.fillText(teaser, W / 2, H * 0.635 + 66);
+    ctx.restore();
+  }
   // progress dots — v4 (audit P1-5): the active chapter dot is enlarged
   // and ringed so the row reads as navigation, not decoration
   // v10 (panel TYPE-5): dots became a RAIL — bigger dots (9px), a hairline

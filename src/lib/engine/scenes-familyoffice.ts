@@ -11,7 +11,7 @@ import { clamp01, easeOutCubic, springTo } from './easing';
 import { PALETTE, TONE, card, chip, rgba, roundRect, setFont, paintBg, scenePlate, chapterFamily, CAPTION_ZONE_TOP, TYPE_FLOOR, FONT_DISPLAY, FONT_UI, glowBlob, toneRoom, deskRule, valuePlaneFor, setRoomLook, roomInk, LINE_WEIGHTS, deskPlate } from './theme';
 import { kMotifs, lightRays, sparkles, impactRing, microShake, drawSeal3D, drawLadder3D } from './effects';
 import { SceneCtx } from './scene-context';
-import { Stickman, POSES, blendPose, accentPulse, take, walkIn } from './stickman';
+import { Stickman, POSES, blendPose, accentPulse, take, walkIn, walkSmear } from './stickman';
 import { drawStickmanV2, talkAt } from './stickman-v2';
 // U2 (review B5/B6 — the presenter in the room): hostSmall is the shared
 // side-host staging (gesture cycles, contact verbs, sentence-keyed poses).
@@ -66,6 +66,46 @@ function sourceTag(g: SceneCtx, text: string): void {
 const arrive = (t: number, at: number, dur = 520): number => clamp01((t - at) / dur);
 
 // ═════════════════════════════════════════════════════════════════════════════
+// F05/U-03 (report 2.1 + Upgrade 3 — THE CONTACT-VERB PASS): the shared
+// staging for a presenter beside his data. Every previously hostless
+// exhibit calls hostAt() with (1) a floor gutter INSIDE the frame, clear of
+// cards and the caption band, and (2) the beat's KEY NUMBER rect — the
+// near hand points AT it via hostSmall's contact IK (pointAt solves the
+// arm to the rect edge with a clearance band, never into it). The film's
+// stick-man promise is kept on every beat; the host never occludes data.
+// ═════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Stage the presenter at `x` on the scene floor, pointing at the key-number
+ * rect (tx, ty). `at` = arrival ms (fade-in, never a pop — U-4c). `dir` =
+ * which way he faces (toward the data). Draw AFTER the scene content so the
+ * figure plates nothing (hostSmall's hostBody rect registers him for the
+ * guard; the contact rect is declared exempt).
+ */
+function hostAt(
+  g: SceneCtx,
+  x: number,
+  tx: number, ty: number,
+  at: number,
+  dir: 'left' | 'right',
+  scale = 1.55,
+  hand: 'fist' | 'palm' = 'palm'
+): void {
+  const a = clamp01((g.t - at) / 360);
+  if (a <= 0.01) return;
+  g.ctx.save();
+  g.ctx.globalAlpha = a;
+  hostSmall(
+    g, x, 'present', Math.round(x) % 97, g.H * 0.80, scale,
+    0, 'aha', 1.4, 1, false, 0.4,
+    undefined, undefined,
+    { x: tx, y: ty, hand, bend: 1, easeAt: at + 260 },
+    dir, true
+  );
+  g.ctx.restore();
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
 // THE COLD OPEN
 // ═════════════════════════════════════════════════════════════════════════════
 
@@ -89,7 +129,12 @@ export function archegosFallScene(g: SceneCtx): void {
   const label = String(g.s.label ?? 'gone in 48 hours');
   // the collapse timeline: 0-0.8s the tower stands, 0.8-2.2s it falls
   const fallP = clamp01((t - 800) / 1400);
-  const settle = springTo(0, 1, clamp01((t - 2200) / 600), 170, 20);
+  // F33 ROOT CAUSE (report 2.2 — the number never landed): the spring's
+  // time input was CLAMPED to 1 (clamp01((t-2200)/600)) — springTo(…, 1ms)
+  // returns ~0.00008 forever, so counterA stayed ≈0 and the $20B figure
+  // never drew at all. The spring now receives the RAW elapsed ms (gated
+  // to start at 2200): the counter springs in over ~600ms and settles.
+  const settle = t > 2200 ? springTo(0, 1, t - 2200, 170, 20) : 0;
   // THE TOWER — 5 gold blocks. THE PREMIUM COLLAPSE: blocks fall with
   // stagger + rotation, decelerating INTO the floor band (a demolition
   // that reads as physics), tipping over and settling at the horizon —
@@ -163,9 +208,16 @@ export function archegosFallScene(g: SceneCtx): void {
   const counterA = clamp01((t - 2000) / 500) * settle;
   if (counterA > 0.01) {
     impactRing(ctx, cx, H * 0.40, t, 2000, 260, 1, PALETTE.downVivid);
+    // F33 (report 2.2 — the number lands with IMPACT): a punch-scale pop on
+    // the settle frame (2200ms) + a 5px shake — the camera answers the hit.
+    // crisper pop: 160ms single up-down (was 260ms — read as double-edge
+    // ghosting at the phone gate's bitrate)
+    const punchK = 1 + 0.045 * Math.max(0, Math.sin(clamp01((t - 2200) / 160) * Math.PI));
+    const shk = microShake(t, 2200, 5);
     ctx.save();
     ctx.globalAlpha = counterA;
-    const k = 1 + (1 - settle) * 0.12;
+    if (shk.dx || shk.dy) ctx.translate(shk.dx, shk.dy);
+    const k = (1 + (1 - settle) * 0.12) * punchK;
     ctx.translate(cx, H * 0.40);
     ctx.scale(k, k);
     ctx.translate(-cx, -H * 0.40);
@@ -211,13 +263,21 @@ export function archegosFallScene(g: SceneCtx): void {
   }
   // the host enters late, watching the ruin
   if (t > 3600) {
-    const wp = clamp01((t - 3600) / 1100);
-    const pose = blendPose(POSES.idle, POSES.pointR, 0.3);
-    const hx = W * 0.16 + wp * 60;
-    drawStickmanV2(ctx, hx, H * 0.72, 1.35, t, {
-      pose: Stickman.poseAt(t, { gesture: 'pointR', speaking: g.speaking, seed: 5 }),
-      alpha: clamp01((t - 3600) / 500),
+    // F33/U-4c (report Upgrade 4c — ENTRANCES FADE-AND-STEP, NEVER POP):
+    // the cold-open host now WALKS in on the film's own walkIn() cycle —
+    // stride phase, squash on the foot strike — with a 300ms fade riding
+    // the same clock. The locked-A-pose slide is retired.
+    const arrivePose = Stickman.poseAt(t, { gesture: 'pointR', speaking: g.speaking, seed: 5 });
+    // walkIn's clock is relative to the walk's own start (t-3600), not the
+    // scene t — passing t directly completed the walk on frame one (the
+    // pop-in the motion review caught).
+    const r = walkIn(t - 3600, W * 0.16 - 420, W * 0.16 + 60, 1000, arrivePose, 1.35, 5.2);
+    drawStickmanV2(ctx, r.x, H * 0.72, 1.35, t, {
+      pose: r.walking ? r.pose : arrivePose,
+      alpha: clamp01((t - 3600) / 300),
       look: 1,
+      walkPhase: r.walking ? r.phase : undefined,
+      squash: r.walking ? walkSmear(r.phase) : 0,
     }, 5);
     // (the scale-law registry is a harness assertion — not needed here)
   }
@@ -318,9 +378,13 @@ export function orgChartScene(g: SceneCtx): void {
   if (kA > 0.01 && g.s.kicker) {
     ctx.save();
     ctx.globalAlpha = kA;
-    chip(ctx, String(g.s.kicker), W / 2 - 340, H * 0.80, { size: 34, bg: rgba(PALETTE.goldWash, 0.9), fg: PALETTE.goldDisplay, border: rgba(PALETTE.gold, 0.5) });
+    chip(ctx, String(g.s.kicker), W / 2 - 340, 726, { size: 34, bg: rgba(PALETTE.goldWash, 0.9), fg: PALETTE.goldDisplay, border: rgba(PALETTE.gold, 0.5) });
     ctx.restore();
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 1360, 585, 1400, 'right');
+
 }
 
 /** SEC CHECKLIST — three conditions, stamped on a legal ledger card. */
@@ -366,6 +430,10 @@ export function secChecklistScene(g: SceneCtx): void {
     registerRect(`sec-${it.n}`, scx + 60, iy, cw - 190, ih);
     ctx.restore();
   });
+  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 1665, 760, 500, 1200, 'left');
   sourceTag(g, String(g.s.source));
 }
 
@@ -425,7 +493,7 @@ export function boundaryLineScene(g: SceneCtx): void {
     setFont(ctx, 36, 600, FONT_UI);
     ctx.fillStyle = PALETTE.ink; // U1 audit: WALL caption — flip reverted
     ctx.textAlign = 'center';
-    ctx.fillText(String(g.s.caption), W / 2, H * 0.82);
+    ctx.fillText(String(g.s.caption), W / 2, 726);
     ctx.restore();
   }
 }
@@ -610,7 +678,7 @@ export function costTableScene(g: SceneCtx): void {
     const label = 'save this table';
     setFont(ctx, 30, 700, FONT_UI);
     const chw = ctx.measureText(label).width + 110;
-    chip(ctx, label, W - chw - 120, H - 116, { size: 30, iconDot: PALETTE.gold });
+    chip(ctx, label, W - chw - 120, H - 178, { size: 30, iconDot: PALETTE.gold });
     ctx.restore();
   }
   sourceTag(g, String(g.s.source));
@@ -732,6 +800,7 @@ export function costCurveScene(g: SceneCtx): void {
     const pt = pts.find((p) => p[0] === m.at);
     if (!pt) return;
     const mx = X(pt[0]), my = Y(pt[1]);
+    // F12: chips alternate above/below their point so neighbors never collide
     ctx.save();
     ctx.globalAlpha = ap;
     const tn = TONE(m.tone);
@@ -744,8 +813,10 @@ export function costCurveScene(g: SceneCtx): void {
     ctx.stroke();
     // the pill
     const pw = 240;
+    const up = i % 2 === 0;
+    const py = up ? my - 118 : my + 62;
     ctx.fillStyle = rgba(PALETTE.chipBg, 0.95);
-    roundRect(ctx, mx - pw / 2, my - 118, pw, 56, 10);
+    roundRect(ctx, Math.min(Math.max(mx - pw / 2, 300), 1560 - pw), py, pw, 56, 10);
     ctx.fill();
     ctx.strokeStyle = rgba(tn.main, 0.8);
     ctx.lineWidth = 2;
@@ -770,7 +841,9 @@ export function personnelBarScene(g: SceneCtx): void {
   headline(g, String(g.s.title), W * 0.5, H * 0.15, 50);
   const pct = Number(g.s.pct ?? 65);
   // the great bar — a single horizontal bar, copper fill for personnel
-  const bx = W * 0.14, bw = W * 0.72, by = H * 0.34, bh = 110;
+  // F13: the bar sits clear of the plate's top rule; the big label
+  // draws ABOVE the bar, inside the plate, clear of the headline.
+  const bx = W * 0.14, bw = W * 0.72, by = H * 0.40, bh = 110;
   // the track
   ctx.fillStyle = rgba(PALETTE.track, 0.8);
   roundRect(ctx, bx, by, bw, bh, 16);
@@ -818,6 +891,10 @@ export function personnelBarScene(g: SceneCtx): void {
     ctx.fill();
     ctx.restore();
   }
+  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 150, 560, 395, 1500, 'right', 1.2);
   sourceTag(g, String(g.s.source));
 }
 
@@ -832,6 +909,8 @@ export function thresholdZonesScene(g: SceneCtx): void {
   zones.forEach((z, i) => {
     const ap = arrive(t, 500 + i * 650);
     if (ap <= 0) return;
+    // F09: every zone card draws its RANGE as the hero figure (the ENTRY
+    // card shipped blank — its threshold never rendered).
     const zx = x0 + i * (zw + gap);
     const sp = springTo(0, 1, clamp01((t - 500 - i * 650) / 600), 170, 20);
     const tn = TONE(z.tone);
@@ -864,6 +943,10 @@ export function thresholdZonesScene(g: SceneCtx): void {
     registerRect(`zone-${i}`, zx, H * 0.32, zw, zh);
     ctx.restore();
   });
+  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 1764, 1010, 620, 1500, 'left');
   sourceTag(g, String(g.s.source));
 }
 
@@ -888,7 +971,17 @@ export function fragmentationTaxScene(g: SceneCtx): void {
     ctx.globalAlpha = ap;
     // the node — a navy chip drifting slightly (unanchored)
     const drift = Math.sin(t / 900 + i * 2.1) * 7;
-    chip(ctx, n, nx - 90 + drift, ny - 28, { size: 32, bg: PALETTE.chipBg, fg: PALETTE.ink });
+    // F08 (report 2.2): the chip is MEASURED, centered on its node, and
+    // CLAMPED inside the plate (320..1600) — no label can leave the card.
+    setFont(ctx, 32, 600, FONT_UI);
+    // F08: chip(x,y) takes the LEFT EDGE. Measure with chip()'s own padding
+    // (2×22 padX), center the chip on the node x, then clamp the LEFT EDGE
+    // so the whole chip stays inside the plate (340..1580).
+    const nw = ctx.measureText(n).width + 44;
+    let cx0 = nx - nw / 2 + drift;
+    cx0 = Math.min(Math.max(cx0, 344), 1576 - nw);
+    chip(ctx, n, cx0, ny - 28, { size: 32, bg: PALETTE.chipBg, fg: PALETTE.ink });
+    registerRect(`frag-node-${i}`, cx0, ny - 28, nw, 64);
     ctx.restore();
   });
   // the dashed tangle links — nobody talks to anybody
@@ -954,7 +1047,11 @@ export function fragmentationTaxScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.kicker), W / 2, H * 0.72);
     ctx.restore();
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 960, 500, 1200, 'right');
+
 }
 
 /** SCALE BALANCE — office cost vs fragmentation tax. */
@@ -1041,7 +1138,11 @@ export function scaleBalanceScene(g: SceneCtx): void {
       fg: i === 0 ? PALETTE.downVivid : PALETTE.upVivid,
     });
     ctx.restore();
-  });
+  });  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 1764, 1180, 430, 1500, 'left');
+
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1135,7 +1236,7 @@ export function bessemerTimelineScene(g: SceneCtx): void {
     setFont(ctx, 30, 600, FONT_UI);
     ctx.fillStyle = PALETTE.goldInk;
     ctx.textAlign = 'center';
-    ctx.fillText(fi === 1 ? 'even the original didn\u2019t stay single' : 'one of the original American SFOs', nx, H * 0.80);
+    ctx.fillText(fi === 1 ? 'even the original didn\u2019t stay single' : 'one of the original American SFOs', nx, 726);
     ctx.restore();
   }
 }
@@ -1201,9 +1302,13 @@ export function mfoModelScene(g: SceneCtx): void {
     setFont(ctx, 36, 700, FONT_UI);
     ctx.fillStyle = PALETTE.goldDisplay; // U1 audit: WALL kicker — display gold restored
     ctx.textAlign = 'center';
-    ctx.fillText(String(g.s.kicker), W / 2, H * 0.80);
+    ctx.fillText(String(g.s.kicker), W / 2, 726);
     ctx.restore();
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 1180, 420, 1300, 'right');
+
 }
 
 /** TRADEOFF LIST — the MFO trade-offs. */
@@ -1251,8 +1356,9 @@ export function tradeoffListScene(g: SceneCtx): void {
   if (kA > 0.01) {
     ctx.save();
     ctx.globalAlpha = kA;
+    // F06: the quote box clears the caption zone (top 800).
     const kw = 1240;
-    const ky = H * 0.74;
+    const ky = 700;
     ctx.fillStyle = rgba(PALETTE.goldWash, 0.95);
     roundRect(ctx, W / 2 - kw / 2, ky, kw, 104, 16);
     ctx.fill();
@@ -1268,7 +1374,11 @@ export function tradeoffListScene(g: SceneCtx): void {
     ctx.fillText(String(g.s.kicker), W / 2 + 30, ky + 64);
     registerRect('tradeoff-kicker', W / 2 - kw / 2, ky, kw, 104);
     ctx.restore();
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 172, 560, 580, 1500, 'right', 1.2);
+
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1292,8 +1402,16 @@ export function vfoAssemblyScene(g: SceneCtx): void {
     const ap = clamp01(t / 400);
     const sx = W * 0.28 + i * 180;
     const sy = H * 0.30;
+    // F16 (report 2.2): the staff cards leave by SHRINKING AWAY (scale +
+    // alpha together) — no naked card rect ever sits on the plate, and the
+    // labels ride the same clock as their cards.
+    const outK = 1 - disP;
     ctx.save();
-    ctx.globalAlpha = ap * (1 - disP);
+    ctx.globalAlpha = ap * outK;
+    ctx.translate(sx, sy + 45);
+    const sk = 0.55 + 0.45 * outK;
+    ctx.scale(sk, sk);
+    ctx.translate(-sx, -(sy + 45));
     card(ctx, sx - 80, sy, 160, 90, { r: 10 });
     setFont(ctx, 28, 700, FONT_UI);
     ctx.fillStyle = PALETTE.cardInk;
@@ -1321,8 +1439,11 @@ export function vfoAssemblyScene(g: SceneCtx): void {
   const fns = ['functions', 'software', 'the quarterback'];
   fns.forEach((f, i) => {
     if (asmP <= 0) return;
-    const fx = W * 0.62 + i * 210;
-    const fy = H * 0.30 + Math.sin(t / 700 + i) * 4;
+    // F16: the trio stays INSIDE the plate (280..1640) — 'the quarterback'
+    // no longer clips the card's right edge; labels STAGGER (alternate y)
+    // so wide neighbors never collide at 26px.
+    const fx = W * 0.54 + i * 200;
+    const fy = H * 0.30 + (i % 2 === 1 ? -52 : 0) + Math.sin(t / 700 + i) * 4;
     ctx.save();
     ctx.globalAlpha = asmP;
     // the network nodes
@@ -1363,8 +1484,12 @@ export function vfoAssemblyScene(g: SceneCtx): void {
   setFont(ctx, 34, 600, FONT_UI);
   ctx.fillStyle = PALETTE.inkSoft; // U1 audit: WALL sub — flip reverted
   ctx.textAlign = 'center';
-  ctx.fillText(String(g.s.sub), W * 0.5, H * 0.76);
-  ctx.restore();
+  if (g.s.sub) ctx.fillText(String(g.s.sub), W * 0.5, 626);
+  ctx.restore();  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 1237, 470, 1300, 'right');
+
 }
 
 /** VFO NETWORK — specialists + quarterback + software. */
@@ -1554,9 +1679,13 @@ export function adoptionJumpScene(g: SceneCtx): void {
     setFont(ctx, 34, 700, FONT_UI);
     ctx.fillStyle = PALETTE.goldDisplay;
     ctx.textAlign = 'center';
-    ctx.fillText(String(g.s.kicker), W / 2, H * 0.82);
+    ctx.fillText(String(g.s.kicker), W / 2, 726);
     ctx.restore();
   }
+  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 700, 460, 1500, 'right');
   sourceTag(g, String(g.s.source));
 }
 
@@ -1652,9 +1781,9 @@ export function decisionLadderScene(g: SceneCtx): void {
       ctx.save();
       ctx.globalAlpha = fA;
       const dw = 560;
-      const dy = H * 0.56;
+      const dy = H * 0.30;
       ctx.fillStyle = rgba(PALETTE.chipBg, 0.85);
-      roundRect(ctx, W * 0.06, dy, dw, 96, 12);
+      roundRect(ctx, W * 0.52, dy, dw, 96, 12);
       ctx.fill();
       ctx.strokeStyle = rgba(TONE(ftier.tone).main, 0.55);
       ctx.lineWidth = 2;
@@ -1740,9 +1869,13 @@ export function complexityVsScene(g: SceneCtx): void {
     setFont(ctx, 36, 700, FONT_UI);
     ctx.fillStyle = PALETTE.goldDisplay; // U1 audit: WALL kicker — display gold restored
     ctx.textAlign = 'center';
-    ctx.fillText(String(g.s.kicker), W / 2, H * 0.80);
+    ctx.fillText(String(g.s.kicker), W / 2, 726);
     ctx.restore();
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 1668, 1250, 470, 1500, 'left');
+
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1805,7 +1938,11 @@ export function coinvestDefScene(g: SceneCtx): void {
       ctx.fill();
     }
     ctx.restore();
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 740, 430, 1300, 'right');
+
 }
 
 /** DIRECT SHIFT — 45% vs 36% bars + the 70% stat. */
@@ -1876,9 +2013,13 @@ export function directShiftScene(g: SceneCtx): void {
     setFont(ctx, 36, 700, FONT_UI);
     ctx.fillStyle = PALETTE.goldDisplay; // U1 audit: WALL kicker — display gold restored
     ctx.textAlign = 'center';
-    ctx.fillText(String(g.s.kicker), W / 2, H * 0.80);
+    ctx.fillText(String(g.s.kicker), W / 2, 726);
     ctx.restore();
   }
+  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 640, 460, 1400, 'right');
   sourceTag(g, String(g.s.source));
 }
 
@@ -2023,12 +2164,16 @@ export function spvRingfenceScene(g: SceneCtx): void {
     setFont(ctx, 30, 600, FONT_UI);
     ctx.fillStyle = PALETTE.downVivid;
     ctx.textAlign = 'center';
-    ctx.fillText(String(g.s.costs), W / 2, H * 0.80);
+    ctx.fillText(String(g.s.costs), W / 2, 726);
     setFont(ctx, 28, 600, FONT_UI);
     ctx.fillStyle = PALETTE.cardInkFaint;
-    ctx.fillText(String(g.s.kicker), W / 2, H * 0.85);
+    ctx.fillText(String(g.s.kicker), W / 2, 748);
     ctx.restore();
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 760, 470, 1400, 'right');
+
 }
 
 /** THREE WAYS — single-deal SPV / club deal / sidecar. */
@@ -2110,7 +2255,11 @@ export function threeWaysScene(g: SceneCtx): void {
     }
     registerRect(`way-${w.n}`, wx - cwid / 2, wy, cwid, chg);
     ctx.restore();
-  });
+  });  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 1662, 1300, 470, 1400, 'left');
+
 }
 
 /** TRAPDOOR LIST — the four risks. */
@@ -2179,7 +2328,11 @@ export function trapdoorListScene(g: SceneCtx): void {
     ctx.fillText(tr.sub, tx - cwid / 2 + 34, ty + chg - 22);
     registerRect(`trap-${tr.n}`, tx - cwid / 2, ty, cwid, chg);
     ctx.restore();
-  });
+  });  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 248, 660, 450, 1400, 'right');
+
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -2251,10 +2404,14 @@ export function vintageChartScene(g: SceneCtx): void {
       setFont(ctx, 32, 700, FONT_UI);
       ctx.fillStyle = PALETTE.goldDisplay;
       ctx.textAlign = 'center';
-      ctx.fillText(String(g.s.footnote).toUpperCase(), W / 2, H * 0.82);
+      ctx.fillText(String(g.s.footnote).toUpperCase(), W / 2, 726);
       ctx.restore();
     }
   }
+  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 690, 440, 1500, 'right');
   sourceTag(g, String(g.s.source));
 }
 
@@ -2348,9 +2505,13 @@ export function lockupVisualScene(g: SceneCtx): void {
     setFont(ctx, 34, 600, FONT_DISPLAY);
     ctx.fillStyle = PALETTE.goldInk;
     ctx.textAlign = 'center';
-    ctx.fillText(String(g.s.quote), W / 2, H * 0.88);
+    ctx.fillText(String(g.s.quote), W / 2, 758);
     ctx.restore();
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 740, 430, 1300, 'right');
+
 }
 
 /** RECOVERY STATS — the 2025 recovery trio. */
@@ -2392,6 +2553,10 @@ export function recoveryStatsScene(g: SceneCtx): void {
     ctx.fillText(String(g.s.kicker), W / 2, H * 0.78);
     ctx.restore();
   }
+  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 1668, 1240, 470, 1400, 'left');
   sourceTag(g, String(g.s.source));
 }
 
@@ -2440,7 +2605,11 @@ export function balancedScaleScene(g: SceneCtx): void {
     ctx.fillStyle = PALETTE.inkSoft; // U1 audit: WALL sub — flip reverted
     ctx.fillText('a legitimate pillar — held to a higher bar', W / 2, H * 0.63);
     ctx.restore();
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 1668, 1260, 470, 1400, 'left');
+
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -2544,9 +2713,13 @@ export function governancePostmortemScene(g: SceneCtx): void {
     setFont(ctx, 30, 600, FONT_UI);
     ctx.fillStyle = PALETTE.inkFaint; // U1 audit: WALL kicker — flip reverted
     ctx.textAlign = 'center';
-    ctx.fillText(String(g.s.kicker), W / 2, H * 0.80);
+    ctx.fillText(String(g.s.kicker), W / 2, 726);
     ctx.restore();
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 1665, 1330, 480, 1300, 'left');
+
 }
 
 /** SUCCESSION GAP — the two survey stats. */
@@ -2598,6 +2771,10 @@ export function successionGapScene(g: SceneCtx): void {
     ctx.fillText(String(g.s.kicker), W / 2, H * 0.74);
     ctx.restore();
   }
+  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 730, 440, 1300, 'right');
   sourceTag(g, String(g.s.source));
 }
 
@@ -2676,7 +2853,7 @@ export function mythStrikeScene(g: SceneCtx): void {
     setFont(ctx, 40, 700, FONT_UI);
     ctx.fillStyle = PALETTE.downVivid;
     ctx.textAlign = 'center';
-    ctx.fillText(String(g.s.verdict).toUpperCase(), W / 2, H * 0.84);
+    ctx.fillText(String(g.s.verdict).toUpperCase(), W / 2, 738);
     ctx.restore();
   }
 }
@@ -2760,10 +2937,14 @@ export function pillarTrioScene(g: SceneCtx): void {
       setFont(ctx, 30, 700, FONT_UI);
       ctx.fillStyle = PALETTE.downVivid;
       ctx.textAlign = 'center';
-      ctx.fillText('your charter is the document that can stop you', W / 2, H * 0.82);
+      ctx.fillText('your charter is the document that can stop you', W / 2, 726);
       ctx.restore();
     }
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 740, 460, 1300, 'right');
+
 }
 
 /** GOVERNANCE CARD — "that's it" — the compressed summary. */
@@ -2810,7 +2991,11 @@ export function governanceCardScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.kicker), W / 2, H * 0.78);
     ctx.restore();
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 1665, 1300, 470, 1400, 'left');
+
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -2852,6 +3037,10 @@ export function enoughAnswerScene(g: SceneCtx): void {
     registerRect(`enough-${i}`, W / 2 - cw / 2 + 20, ry, cw - 40, rh - 10);
     ctx.restore();
   });
+  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 720, 450, 1300, 'right');
   sourceTag(g, String(g.s.source));
 }
 
@@ -2916,7 +3105,11 @@ export function complexityReframeScene(g: SceneCtx): void {
     ctx.fillText(String(g.s.example), W / 2, H * 0.60 + 52);
     registerRect('cx-example', W / 2 - ew / 2, H * 0.60, ew, 84);
     ctx.restore();
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 1665, 1290, 460, 1300, 'left');
+
 }
 
 /**
@@ -3066,7 +3259,11 @@ export function bookendLineScene(g: SceneCtx): void {
     ctx.textAlign = 'center';
     ctx.fillText('the data in between is just the arithmetic', W / 2, H * 0.74);
     ctx.restore();
-  }
+  }  // F05/U-03 (report Upgrade 3 — the contact-verb pass): the presenter
+  // joins the exhibit, pointing at the beat's key number from a floor
+  // gutter. Fade-in arrival (U-4c); hostBody registered for the guard.
+  hostAt(g, 250, 760, 450, 1400, 'right');
+
 }
 
 /** AGENDA STACK — the open's three-item agenda. */
@@ -3116,7 +3313,7 @@ export function agendaStackScene(g: SceneCtx): void {
     setFont(ctx, 32, 700, FONT_UI);
     ctx.fillStyle = PALETTE.goldDisplay;
     ctx.textAlign = 'center';
-    ctx.fillText(String(g.s.kicker), W / 2, H * 0.80);
+    ctx.fillText(String(g.s.kicker), W / 2, 726);
     ctx.restore();
   }
 }

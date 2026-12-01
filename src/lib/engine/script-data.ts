@@ -87,6 +87,11 @@ export const SCRIPT: ChapterSpec[] = [
           gesture: 'present',
           expression: 'serious',
           entrance: 'walk',
+          // F02/F04 (report 2.1): authored headline + sub + kicker — no
+          // first-film defaults, no VO-derived orphan wraps.
+          kicker: 'THE PRIVATE LEDGER · EPISODE 02',
+          headline: 'The uncomfortable\npart.',
+          sub: 'If you\u2019ve sold a business — this is about you.',
         }),
       },
       {
@@ -111,6 +116,9 @@ export const SCRIPT: ChapterSpec[] = [
           stage: 'chartstand',
           gesture: 'leanIn',
           expression: 'curious',
+          kicker: 'THE PRIVATE LEDGER · CH 01',
+          headline: 'First: what a family\u2019s\noffice actually is.',
+          sub: 'It is not what most people think it is.',
         }),
       },
     ],
@@ -139,7 +147,6 @@ export const SCRIPT: ChapterSpec[] = [
         scene: P('orgChart', 'c1-org', {
           title: 'LIKE ANY COMPANY',
           boxes: ['payroll', 'systems', 'compliance', 'overhead'],
-          kicker: 'this reframe explains everything that follows',
         }),
       },
       {
@@ -309,6 +316,9 @@ export const SCRIPT: ChapterSpec[] = [
           stage: 'spot',
           gesture: 'openPalm',
           expression: 'warm',
+          kicker: 'THE PRIVATE LEDGER · CH 02',
+          headline: 'In fairness: the case\nFOR the premium.',
+          sub: 'This channel doesn\u2019t do one-sided arguments.',
         }),
       },
       {
@@ -345,6 +355,9 @@ export const SCRIPT: ChapterSpec[] = [
           stage: 'kflip',
           gesture: 'leanIn',
           expression: 'curious',
+          kicker: 'THE PRIVATE LEDGER · CH 02',
+          headline: 'What if you don\u2019t build\nthe full version?',
+          sub: 'That question is the whole rest of this video.',
         }),
       },
     ],
@@ -420,6 +433,9 @@ export const SCRIPT: ChapterSpec[] = [
           stage: 'spot',
           gesture: 'pointR',
           expression: 'curious',
+          kicker: 'THE PRIVATE LEDGER · CH 04',
+          headline: 'The MFO isn\u2019t the\nonly alternative.',
+          sub: 'A third structure quietly became the default.',
         }),
       },
     ],
@@ -439,7 +455,6 @@ export const SCRIPT: ChapterSpec[] = [
         voStyle: 'reveal',
         scene: P('vfoAssembly', 'c4-vfo', {
           title: 'THE VIRTUAL FAMILY OFFICE',
-          sub: 'deconstructed into functions · reassembled without the payroll',
         }),
       },
       {
@@ -475,6 +490,9 @@ export const SCRIPT: ChapterSpec[] = [
           stage: 'chartstand',
           gesture: 'present',
           expression: 'warm',
+          kicker: 'THE PRIVATE LEDGER · CH 04',
+          headline: 'The ladder, by\nasset level.',
+          sub: 'The framework to save this video for.',
         }),
       },
       {
@@ -539,6 +557,9 @@ export const SCRIPT: ChapterSpec[] = [
           stage: 'kflip',
           gesture: 'leanIn',
           expression: 'serious',
+          kicker: 'THE PRIVATE LEDGER · CH 05',
+          headline: 'One mechanism lean\noffices increasingly use.',
+          sub: 'Co-investing — and its fine print.',
         }),
       },
     ],
@@ -622,6 +643,9 @@ export const SCRIPT: ChapterSpec[] = [
           stage: 'spot',
           gesture: 'openPalm',
           expression: 'serious',
+          kicker: 'THE PRIVATE LEDGER · CH 05',
+          headline: 'The other side of\nthe ledger.',
+          sub: 'The part the co-investing brochures underweight.',
         }),
       },
       {
@@ -667,6 +691,9 @@ export const SCRIPT: ChapterSpec[] = [
           stage: 'chartstand',
           gesture: 'leanIn',
           expression: 'curious',
+          kicker: 'THE PRIVATE LEDGER · CH 06',
+          headline: 'The market context\nchanged.',
+          sub: 'The last three years rewrote private markets.',
         }),
       },
     ],
@@ -687,6 +714,9 @@ export const SCRIPT: ChapterSpec[] = [
           stage: 'chartstand',
           gesture: 'present',
           expression: 'serious',
+          kicker: 'THE PRIVATE LEDGER · CH 06',
+          headline: 'Remember the opening\nnumber: 29%.',
+          sub: 'Private markets in the average family office portfolio.',
         }),
       },
       {
@@ -740,6 +770,9 @@ export const SCRIPT: ChapterSpec[] = [
           stage: 'spot',
           gesture: 'openPalm',
           expression: 'warm',
+          kicker: 'THE PRIVATE LEDGER · CH 06',
+          headline: 'Now — the other side.',
+          sub: 'Because the data has one.',
         }),
       },
       {
@@ -854,6 +887,9 @@ export const SCRIPT: ChapterSpec[] = [
           stage: 'spot',
           gesture: 'shrug',
           expression: 'skeptical',
+          kicker: 'THE PRIVATE LEDGER · CH 07',
+          headline: 'Not wrong —\nbut not audited.',
+          sub: 'The industry\u2019s most-quoted statistic, examined.',
         }),
       },
       {
@@ -873,6 +909,9 @@ export const SCRIPT: ChapterSpec[] = [
           stage: 'chartstand',
           gesture: 'present',
           expression: 'warm',
+          kicker: 'THE PRIVATE LEDGER · CH 07',
+          headline: 'Three pillars of\ngood governance.',
+          sub: 'They scale down to $5M.',
         }),
       },
       {
@@ -932,6 +971,9 @@ export const SCRIPT: ChapterSpec[] = [
           stage: 'spot',
           gesture: 'present',
           expression: 'warm',
+          kicker: 'THE PRIVATE LEDGER · CLOSE',
+          headline: 'So — what is\n‘enough’?',
+          sub: 'Answering the title question.',
         }),
       },
       {
@@ -1034,3 +1076,20 @@ export const VIDEO_TITLE =
 export function totalBeats(): number {
   return SCRIPT.reduce((n, c) => n + c.beats.length, 0);
 }
+
+/**
+ * U-05 (report Upgrade 5 — THE FIRST-UPLOAD CUT): a 12-15 minute edit of
+ * the full film for a NEW channel's first uploads — cold open (trimmed to
+ * the two numbers + the promise), the cost math (the JPM table + curve),
+ * the virtual-family-office ladder (the framework to save), the governance
+ * myth-strike, and the close + playbook. Same 1080p30 render, same scenes;
+ * only the chapter selection changes (retention research: a 26-min first
+ * upload on a cold channel wastes its watch-time signal).
+ */
+export const FIRST_UPLOAD_CUT: ChapterSpec[] = [
+  SCRIPT[0], // the cold open — the two numbers
+  SCRIPT[2], // ch2: the cost math nobody shows you
+  SCRIPT[4], // ch4: the virtual family office + the decision ladder
+  SCRIPT[7], // ch7: governance — the myth-strike beat
+  SCRIPT[8], // the close + the playbook
+];

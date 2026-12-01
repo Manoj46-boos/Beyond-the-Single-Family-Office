@@ -823,6 +823,34 @@ export function hostSceneV2(g: SceneCtx): void {
       : pivotTakeStart(g.s.sceneKey, g.sentenceId, g.sentenceT, t, g.sceneT, 150, g.s.chapterIdx, g.s.sentenceDurMs);
     if (pt0 >= 0) pose = take(pose, t, pt0);
   }
+  // U-4a (report Upgrade 4a — WORD-ACCENT STRIKES): every CONTENT word now
+  // swings the presenting arm — a real 2-bone strike driven by accentPulse,
+  // not just the smear ghost. A 120ms ANTICIPATION dip precedes the strike
+  // window (the pull-back before the punch — Preston Blair's grammar), and
+  // the strike settles through the pose blend (follow-through via the
+  // spring inside accentPulse). Scrub-safe: pure f(t, wordTimes).
+  {
+    if (g.speaking && walkPhase === undefined) {
+      // smooth the peaky accent through a short ease window so the arm
+      // reads as ONE strike per word, never a shimmer (the motion review's
+      // 'double-image ghost' on the word clock)
+      const strike = accentPulse(g.beatT, g.wordTimes, g.wordTexts);
+      const pre = accentPulse(g.beatT - 120, g.wordTimes, g.wordTexts);
+      const strikeE = strike * strike * (3 - 2 * strike); // smoothstep
+      if (strikeE > 0.06) {
+        pose = blendPose(pose, POSES.pointR, strikeE * 0.5);
+      }
+      if (pre > strike + 0.08) {
+        // anticipation: the arm pulls BACK (toward the body) before the hit
+        pose = blendPose(pose, POSES.talkB, (pre - strike) * 0.4);
+      }
+    }
+  }
+  // U-4b (report Upgrade 4b — FOLLOW-THROUGH ON EVERY SENTENCE CHANGE): the
+  // old hash gate fired a take on ~1-in-3 sentences; the motion review read
+  // the result as pose-hold. EVERY sentence turn now takes the 2-frame-hold
+  // + 20% overshoot + settle at 60% amplitude (the full-amplitude grammar
+  // stays reserved for reactions/pivots above).
   // U6 (review B16 — THE BODY EVENT CALENDAR): the take grammar — the
   // hold-overshoot-settle — is the engine's strongest body event, and it
   // fired three times a film (reaction windows + chapter pivots). The
@@ -839,10 +867,13 @@ export function hostSceneV2(g: SceneCtx): void {
     const sT = g.sentenceT ?? 99999;
     if (
       r0u < 0 && pt0u < 0 && g.sentenceId &&
-      Math.floor(hashStr(String(g.sentenceId)) * 3) % 3 === 0 &&
+      // U-4b: EVERY sentence turn takes (was: hash-gated 1-in-3 — the
+      // motion review read the gaps as pose-hold). 60% amplitude keeps
+      // the full register reserved for reaction/pivot windows above.
       sT < 700
     ) {
-      pose = take(pose, t, t - sT);
+      const full = take(pose, t, t - sT);
+      pose = blendPose(pose, full, 0.6);
     }
   }
   // P1-6 (audit Table 3): the word-accent SMEAR — in the word's strike
@@ -937,13 +968,20 @@ export function hostSceneV2(g: SceneCtx): void {
   const pull = voSentences[0] ? mkPull(voSentences[0]) : { head: 'Two numbers\nthat don’t add up.', rest: '' };
   const head = (g.s.headline as string) ?? pull.head;
   const lines = head.split('\n');
-  const sub = (g.s.sub as string) ??
-    (pull.rest ? (pull.rest.length > 110 ? pull.rest.slice(0, 109) + '…' : pull.rest)
-    : (voSentences[1] ? voSentences[1].slice(0, 110) :
-    'Markets near record highs — and a country that feels like it’s\nfalling behind. Both are true.'));
+  // F04 (report 2.1 — NO ORPHAN WRAPS, NO CAPTION DUPLICATION): an authored
+  // sub wins; the derived fallback suppresses itself when it would repeat
+  // the caption's own sentence (voSentences[1] IS the caption text most of
+  // the time — the duplicated line wasted the frame's best reading zone).
+  const derivedSub = pull.rest
+    ? (pull.rest.length > 110 ? pull.rest.slice(0, 109) + '…' : pull.rest)
+    : '';
+  const sub = (g.s.sub as string) ?? (derivedSub || 'The Private Ledger — what $5M–$50M should actually build.');
 
-  // kicker chip
-  const kick = (g.s.kicker as string) ?? 'THE DATA DESK · THE K-SHAPED ECONOMY';
+  // kicker chip — F02 (report 2.1): the default is THIS film's series name.
+  // The previous default ('THE DATA DESK · THE K-SHAPED ECONOMY') was the
+  // first film's title leaking into every host beat that passed no kicker
+  // prop — 14 of 14 host beats in script-data.ts did exactly that.
+  const kick = (g.s.kicker as string) ?? 'THE PRIVATE LEDGER · FAMILY OFFICES';
   setFont(ctx, 34, 600); // v9 (D-07): floor
   const kw = ctx.measureText(kick).width;
   registerRect('hostV2:kicker', hx2, 168, kw + 48, 52);
