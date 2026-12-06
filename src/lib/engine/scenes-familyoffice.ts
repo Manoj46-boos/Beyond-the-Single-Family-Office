@@ -10,6 +10,7 @@
 import { clamp01, easeOutCubic, springTo } from './easing';
 import { PALETTE, TONE, card, chip, rgba, roundRect, setFont, paintBg, scenePlate, chapterFamily, CAPTION_ZONE_TOP, TYPE_FLOOR, FONT_DISPLAY, FONT_UI, glowBlob, toneRoom, deskRule, valuePlaneFor, setRoomLook, roomInk, LINE_WEIGHTS, deskPlate } from './theme';
 import { kMotifs, lightRays, sparkles, impactRing, microShake, drawSeal3D, drawLadder3D } from './effects';
+import { wrapText } from './charts';
 import { SceneCtx } from './scene-context';
 import { Stickman, POSES, blendPose, accentPulse, take, walkIn } from './stickman';
 import { drawStickmanV2, talkAt } from './stickman-v2';
@@ -642,7 +643,9 @@ export function costCurveScene(g: SceneCtx): void {
   const marks = (g.s.marks ?? []) as { at: number; label: string; tone: string }[];
   const band = g.s.band as { from: number; to: number; label: string };
   // plot geometry
-  const px0 = W * 0.16, px1 = W * 0.92;
+  // PHASE-6 layout pass (F24): px1 at 0.92W put the rightmost tick under
+  // the max camera push — '$1000M' crossed the frame edge. Pulled to 0.895W.
+  const px0 = W * 0.16, px1 = W * 0.895;
   const py0 = H * 0.22, py1 = H * 0.74;
   const xs = pts.map((p) => Math.log10(p[0]));
   const xMin = Math.min(...xs), xMax = Math.max(...xs);
@@ -653,7 +656,7 @@ export function costCurveScene(g: SceneCtx): void {
   ctx.save();
   ctx.strokeStyle = rgba(PALETTE.grid, 0.5);
   ctx.lineWidth = 1.5;
-  setFont(ctx, 28, 600, FONT_UI);
+  setFont(ctx, 34, 600, FONT_UI);
   ctx.fillStyle = PALETTE.inkFaint;
   ctx.textAlign = 'center';
   for (const dec of [5, 10, 20, 50, 100, 250, 500, 1000]) {
@@ -662,7 +665,7 @@ export function costCurveScene(g: SceneCtx): void {
     ctx.moveTo(X(dec), py0);
     ctx.lineTo(X(dec), py1);
     ctx.stroke();
-    ctx.fillText(`$${dec}M`, X(dec), py1 + 40);
+    ctx.fillText(dec >= 1000 ? '$1B' : `$${dec}M`, X(dec), py1 + 40);
   }
   ctx.textAlign = 'right';
   for (const yv of [5, 10, 15, 20]) {
@@ -1754,8 +1757,8 @@ export function coinvestDefScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'neutral');
   const cols = [
-    { x: W * 0.28, title: String(g.s.leftTitle), items: g.s.leftItems as string[], tone: 'down' as const },
-    { x: W * 0.72, title: String(g.s.rightTitle), items: g.s.rightItems as string[], tone: 'up' as const },
+    { x: W * 0.30, title: String(g.s.leftTitle), items: g.s.leftItems as string[], tone: 'down' as const },
+    { x: W * 0.70, title: String(g.s.rightTitle), items: g.s.rightItems as string[], tone: 'up' as const },
   ];
   cols.forEach((c, ci) => {
     const ap = arrive(t, 300 + ci * 700);
@@ -1763,19 +1766,32 @@ export function coinvestDefScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = ap;
     const tn = TONE(c.tone);
-    const cw = 560, ch = 150 + c.items.length * 64;
+    // PHASE-6 layout pass (F22): single-line 34px items ran 45px past the
+    // card on each side. Items wrap inside the plate; the card grows to fit.
+    const cw = 640;
+    const itemLines = (c.items as string[]).map((it) => wrapText(ctx, it, cw - 110, 34, 600));
+    const ch = 150 + itemLines.reduce((a, l) => a + l.length * 44, 20);
     card(ctx, c.x - cw / 2, H * 0.20, cw, ch, { r: 18, tint: rgba(tn.main, 0.07) });
     setFont(ctx, 40, 700, FONT_UI);
     ctx.fillStyle = tn.main;
     ctx.textAlign = 'center';
+    let ts = 40;
+    while (ts > 34 && ctx.measureText(c.title).width > cw - 80) {
+      ts -= 2;
+      setFont(ctx, ts, 700, FONT_UI);
+    }
     ctx.fillText(c.title, c.x, H * 0.20 + 70);
+    let yRun = 0;
     c.items.forEach((it, i) => {
       const ip = arrive(t, 900 + ci * 700 + i * 420);
       if (ip <= 0) return;
       ctx.globalAlpha = ap * ip;
       setFont(ctx, 34, 600, FONT_UI);
       ctx.fillStyle = PALETTE.cardInk;
-      ctx.fillText(it, c.x, H * 0.20 + 150 + i * 64);
+      itemLines[i].forEach((ln, li) => {
+        ctx.fillText(ln, c.x, H * 0.20 + 150 + yRun + li * 40);
+      });
+      yRun += itemLines[i].length * 44;
     });
     registerRect(`cidef-${ci}`, c.x - cw / 2, H * 0.20, cw, ch);
     ctx.restore();
@@ -2034,8 +2050,11 @@ export function spvRingfenceScene(g: SceneCtx): void {
 /** THREE WAYS — single-deal SPV / club deal / sidecar. */
 export function threeWaysScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
+  bg(g, 'up');
   // U2 (review B5/B6): THE COUNSEL — right of the three columns, palm on
   // the third column's plate edge (contact verb), facing the set.
+  // PHASE-6 layout pass (F02): the host block ran BEFORE bg(), so the room
+  // wash painted over him — zero host pixels for the whole 64s scene.
   {
     const hA = arrive(t, 1600);
     if (hA > 0.01) {
@@ -2046,7 +2065,6 @@ export function threeWaysScene(g: SceneCtx): void {
       ctx.restore();
     }
   }
-  bg(g, 'up');
   const focus = Number(g.s.focus ?? 0);
   const ways = [
     {
@@ -2119,9 +2137,9 @@ export function trapdoorListScene(g: SceneCtx): void {
   bg(g, 'down');
   const focus = Number(g.s.focus ?? 0);
   const traps = [
-    { n: '01', name: 'CONCENTRATION', line: 'a fund position fails at the margin. a co-investment fails at the center.', sub: 'zero fees on a zero is still zero', tone: 'down' },
+    { n: '01', name: 'CONCENTRATION', line: 'funds fail at the margin; co-invests at the center.', sub: 'zero fees on a zero is still zero', tone: 'down' },
     { n: '02', name: 'ADVERSE SELECTION', line: 'ask why you\u2019re being shown the deal.', sub: 'sometimes the sponsor needs to fill an equity gap — you will not always be told', tone: 'down' },
-    { n: '03', name: 'COMPRESSED DILIGENCE', line: 'months to evaluate a manager. weeks to evaluate a company.', sub: 'a fundamentally different skill', tone: 'down' },
+    { n: '03', name: 'COMPRESSED DILIGENCE', line: 'months for a manager; weeks for a company.', sub: 'a fundamentally different skill', tone: 'down' },
     { n: '04', name: 'FOLLOW-ON OBLIGATIONS', line: 'deals need rescue capital.', sub: 'no second check → your first check gets diluted — or worse', tone: 'down' },
   ];
   headline(g, 'THE TRAPDOOR', W * 0.5, H * 0.12, 52);
@@ -2142,41 +2160,51 @@ export function trapdoorListScene(g: SceneCtx): void {
     const ap = arrive(t, 500 + i * 500);
     if (ap <= 0) return;
     const isFocus = focus === i + 1 || focus === 3 && i === 2; // focus 3 shows both 3&4
-    const tx = W * 0.28 + col * (W * 0.24 + 130);
-    const ty = H * 0.24 + row * 240;
+    // PHASE-6 layout pass (F14): the 430x200 cards held 32/27/24px type and
+    // the sub line ran 245-476px past the plate. Cards are 560x250 now, all
+    // reading type at the 34px floor, the line and the sub wrapped inside.
+    const tx = W * 0.30 + col * (W * 0.40);
+    const ty = H * 0.222 + row * 270;
     const tn = TONE(tr.tone);
     ctx.save();
     ctx.globalAlpha = ap * (isFocus ? 1 : 0.7);
     // the plate
-    const cwid = 430, chg = 200;
+    const cwid = 560, chg = 250;
     card(ctx, tx - cwid / 2, ty, cwid, chg, { r: 16, tint: rgba(tn.main, isFocus ? 0.12 : 0.05) });
     // the trapdoor numeral
     setFont(ctx, 46, 700, FONT_DISPLAY);
     ctx.fillStyle = isFocus ? tn.vivid ?? tn.main : rgba(PALETTE.cardInkFaint, 0.85);
     ctx.textAlign = 'left';
     ctx.fillText(tr.n, tx - cwid / 2 + 30, ty + 60);
-    // the name
-    setFont(ctx, 32, 700, FONT_UI);
-    ctx.fillStyle = isFocus ? PALETTE.cardInk : PALETTE.cardInk;
+    // the name — measured, floor-bound
+    let ns = 34;
+    setFont(ctx, ns, 700, FONT_UI);
+    while (ns > 32 && ctx.measureText(tr.name).width > cwid - 140) {
+      ns -= 2;
+      setFont(ctx, ns, 700, FONT_UI);
+    }
+    ctx.fillStyle = PALETTE.cardInk;
     ctx.fillText(tr.name, tx - cwid / 2 + 100, ty + 58);
-    // the line
-    setFont(ctx, 27, 600, FONT_UI);
+    // the line — wrapped at the 34px floor
+    setFont(ctx, 34, 600, FONT_UI);
     ctx.fillStyle = PALETTE.cardInkSoft;
     const words = tr.line.split(' ');
     let ln = '';
-    let lny = ty + 106;
+    let lny = ty + 104;
     for (const wd of words) {
       if (ctx.measureText(ln + wd).width > cwid - 70) {
         ctx.fillText(ln, tx - cwid / 2 + 34, lny);
         ln = wd + ' ';
-        lny += 34;
+        lny += 38;
       } else ln += wd + ' ';
     }
     ctx.fillText(ln, tx - cwid / 2 + 34, lny);
-    // the sub
-    setFont(ctx, 24, 600, FONT_UI);
+    // the sub — wrapped at the 34px floor
+    setFont(ctx, 34, 600, FONT_UI);
     ctx.fillStyle = isFocus ? tn.vivid ?? tn.main : PALETTE.cardInkFaint;
-    ctx.fillText(tr.sub, tx - cwid / 2 + 34, ty + chg - 22);
+    wrapText(ctx, tr.sub, cwid - 70, 34, 600).forEach((sl, si) => {
+      ctx.fillText(sl, tx - cwid / 2 + 34, ty + 196 + si * 38);
+    });
     registerRect(`trap-${tr.n}`, tx - cwid / 2, ty, cwid, chg);
     ctx.restore();
   });
@@ -2326,7 +2354,10 @@ export function lockupVisualScene(g: SceneCtx): void {
     ctx.globalAlpha = ap;
     const sp = springTo(0, 1, clamp01((t - 1200 - i * 900) / 560), 170, 20);
     const sx = W * 0.16 + i * W * 0.68;
-    const sy = H * 0.66;
+    // PHASE-6 layout pass (F15): the plates sat at 0.66H so their 28px
+    // single-line labels hit the caption zone; 0.60H leaves room for two
+    // wrapped 34px label lines above the quote row.
+    const sy = H * 0.60;
     ctx.translate(sx, sy);
     ctx.scale(0.92 + sp * 0.08, 0.92 + sp * 0.08);
     ctx.translate(-sx, -sy);
@@ -2334,10 +2365,12 @@ export function lockupVisualScene(g: SceneCtx): void {
     ctx.fillStyle = tn.vivid ?? tn.main;
     ctx.textAlign = 'center';
     ctx.fillText(st.big, sx, sy);
-    setFont(ctx, 28, 600, FONT_UI);
-    ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillText(st.label, sx, sy + 48);
-    registerText(`lock-stat-${i}`, sx - 240, sy - 90, 480, 150);
+    // PHASE-6 layout pass (F15): 28px single-line labels ran 158-206px off
+    // the plate. Wrapped at the 34px floor inside the registered width.
+    wrapText(ctx, st.label, 470, 34, 600).forEach((ln, j) => {
+      ctx.fillText(ln, sx, sy + 48 + j * 40);
+    });
+    registerText(`lock-stat-${i}`, sx - 240, sy - 90, 480, 190);
     ctx.restore();
   });
   // the McKinsey quote
@@ -2348,7 +2381,9 @@ export function lockupVisualScene(g: SceneCtx): void {
     setFont(ctx, 34, 600, FONT_DISPLAY);
     ctx.fillStyle = PALETTE.goldInk;
     ctx.textAlign = 'center';
-    ctx.fillText(String(g.s.quote), W / 2, H * 0.88);
+    // PHASE-6 layout pass (F15): the quote rode at 0.88H — inside the caption
+    // band (top 800). It clamps above the zone.
+    ctx.fillText(String(g.s.quote), W / 2, Math.min(H * 0.88, CAPTION_ZONE_TOP - 18));
     ctx.restore();
   }
 }

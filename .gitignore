@@ -69,3 +69,11 @@ voice-ab/
 
 # QA evidence
 qa-evidence/
+
+# render pipeline
+__pycache__/
+*.pyc
+.render-check-build/
+harness-frames/
+render-pipeline/tts_cache/
+render-pipeline/out/

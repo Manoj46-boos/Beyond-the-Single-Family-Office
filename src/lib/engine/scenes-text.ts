@@ -187,13 +187,21 @@ export function bigTextScene(g: SceneCtx): void {
       ctx.scale(scale, scale);
       if (i === 0) {
         setFont(ctx, size, 700, FONT_DISPLAY);
+        // PHASE-6 layout pass (F23): the fit width now equals the ledger
+        // leaf's interior (the plate spans 150..1770) — 1660 let line 1
+        // overrun the plate by 20px per side. Line 2 gains the same fit.
         let s2 = size;
-        while (ctx.measureText(ln).width > 1660 && s2 > 72) {
+        while (ctx.measureText(ln).width > 1560 && s2 > 72) {
           s2 -= 2;
           setFont(ctx, s2, 700, FONT_DISPLAY);
         }
       } else {
         setFont(ctx, size, 600, FONT_DISPLAY);
+        let s2 = size;
+        while (ctx.measureText(ln).width > 1560 && s2 > 40) {
+          s2 -= 2;
+          setFont(ctx, s2, 600, FONT_DISPLAY);
+        }
       }
       // AUDIT-ROUND-3 (Fix 4 — STATEMENT MATERIALITY): the bigText frames
       // scored VFX 3/10 on the external audit ("literally nothing
@@ -1152,9 +1160,32 @@ export function commentPromptScene(g: SceneCtx): void {
   ctx.save();
   ctx.globalAlpha = ap;
   ctx.textAlign = 'center';
+  // PHASE-6 layout pass (F04): the question drew at a fixed 84px and ran
+  // 2244px wide — cut at both frame edges for the whole scene. Fit to the
+  // safe width, then wrap to two lines at the 34px floor.
   setFont(ctx, 84, 700);
   ctx.fillStyle = PALETTE.ink;
-  ctx.fillText(q, W / 2, H * 0.32);
+  const qMax = W - 160;
+  let qSize = 84;
+  while (qSize > 34 && ctx.measureText(q).width > qMax) {
+    qSize -= 2;
+    setFont(ctx, qSize, 700);
+  }
+  if (ctx.measureText(q).width > qMax) {
+    const qWords = q.split(' ');
+    let l1 = q;
+    let l2 = '';
+    while (l1.includes(' ') && ctx.measureText(l1).width > qMax) {
+      const cut = l1.lastIndexOf(' ');
+      l2 = l1.slice(cut + 1) + (l2 ? ' ' + l2 : '');
+      l1 = l1.slice(0, cut);
+    }
+    setFont(ctx, 34, 700);
+    ctx.fillText(l1, W / 2, H * 0.32 - 44);
+    ctx.fillText(l2, W / 2, H * 0.32 + 44);
+  } else {
+    ctx.fillText(q, W / 2, H * 0.32);
+  }
   setFont(ctx, 34, 600);
   ctx.fillStyle = PALETTE.inkSoft;
   const sub = s.sub as string;
@@ -1374,8 +1405,10 @@ export function endScreenScene(g: SceneCtx): void {
   ctx.fillText('NEXT WEEK', nx + 24, ny + 330);
   setFont(ctx, 34, 600);
   ctx.fillStyle = PALETTE.ink;
-  wrapText(ctx, nextVideoTitle, 600, 29, 600).forEach((ln, i) => {
-    ctx.fillText(ln, nx + 24, ny + 366 + i * 38);
+  // PHASE-6 layout pass (F05): the next-video title rode at 29px — under
+  // the 34px floor. Raised, bolder, re-spaced.
+  wrapText(ctx, nextVideoTitle, 600, 34, 700).forEach((ln, i) => {
+    ctx.fillText(ln, nx + 24, ny + 366 + i * 42);
   });
   ctx.restore();
 
@@ -1577,12 +1610,15 @@ export function endScreenScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = tp;
     ctx.textAlign = 'center';
-    setFont(ctx, 48, 700);
+    // PHASE-6 layout pass (F05): the 48px channel name (~810px wide at
+    // 0.28W) ran under the SUBSCRIBE plate (x 748-1140). At 36px centred on
+    // 0.21W the lockup clears the plate with margin; the tagline follows.
+    setFont(ctx, 36, 700);
     ctx.fillStyle = PALETTE.ink;
-    ctx.fillText(channelName.toUpperCase(), W * 0.28, H * 0.155);
+    ctx.fillText(channelName.toUpperCase(), W * 0.21, H * 0.155);
     setFont(ctx, 34, 600);
     ctx.fillStyle = PALETTE.inkSoft;
-    ctx.fillText('data-driven breakdowns, every week', W * 0.28, H * 0.155 + 46);
+    ctx.fillText('data-driven breakdowns, every week', W * 0.21, H * 0.155 + 46);
     ctx.restore();
   }
 

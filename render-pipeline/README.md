@@ -1,0 +1,43 @@
+# The Private Ledger — upgrade renderer
+
+A free, deterministic replacement for the browser render path of *Beyond the Single Family Office*.
+It draws the same 78-beat script with a rigged presenter ("The Archivist") who touches the data,
+and writes a 1920x1080 / 30 fps MP4 with narration, music and captions.
+
+Stack (all free): Python, Pillow + numpy (drawing), edge-tts (narration), ffmpeg (encoding).
+
+## Run locally
+
+```
+pip install pillow numpy edge-tts
+python -m ledger.render --out out --name the-private-ledger        # full film
+python -m ledger.render --from 0 --to 20 --out out --name preview  # short excerpt
+```
+
+`film_script.json` is the script (9 chapters, 78 beats). Voice clips are cached in `tts_cache/`
+(create it with `python -m ledger.timeline` or let `render` fetch them; `LEDGER_VOICE` and
+`LEDGER_RATE` change the voice and speed).
+
+Outputs: `<name>.mp4`, `<name>.srt`, `<name>_thumbnail.jpg`, `render_report.json`.
+
+## Run on Kaggle and save to Hugging Face
+
+1. Add `private-ledger-upgrade.zip` as a Kaggle dataset and attach it to the notebook.
+2. Add a Kaggle secret named `HF_TOKEN` (a Hugging Face write token).
+3. Run `kaggle_render.ipynb`: it installs the two small dependencies, renders on CPU with one
+   process per core, then uploads the MP4 to a Hugging Face dataset repository.
+
+## Layout checks
+
+`ledger/style.py` keeps a claim log: every card, text block and the presenter's body registers
+its rectangle, and anything that overlaps, leaves its card, enters the caption band or leaves the
+safe area is reported. Text never shrinks below 40 px. `upgrade_layout_warnings.json` is the
+latest full-film report of that check.
+
+## What was and was not verified
+
+- Verified on the development machine: all 68 scene runs build and draw with the real narration
+  clock (22.4 min); 76 % of presenter gestures end in physical contact with a data element.
+- Not verified: the Kaggle run and the Hugging Face upload were written but not executed here;
+   whether the Kaggle network reaches the narration service is unknown. If it is blocked,
+   generate `tts_cache/` locally (112 MB, not included in the zip) and add it to the dataset.

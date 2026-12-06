@@ -3546,7 +3546,8 @@ export function aiDatacenterScene(g: SceneCtx): void {
 export function statCardsScene(g: SceneCtx): void {
   const { ctx, W, H, t, s } = g;
   bg(g, 181, 0.55);
-  sceneTitle(ctx, 'The numbers, plainly', 180, 220, clamp01(t / 600));
+  // PHASE-6 layout pass (F13): the scene title comes from the script beat.
+  sceneTitle(ctx, String((s as any).title || 'The numbers, plainly'), 180, 220, clamp01(t / 600));
   // AUDIT-ROUND-2 (fix 2 — ONE HERO PER FRAME): the three equal cards read
   // at the phone gate as "crowded at phone width; cards read clip-arty" —
   // three competing masses, none dominant. The panel's rule: one dominant
@@ -3562,10 +3563,18 @@ export function statCardsScene(g: SceneCtx): void {
   }
   const cards = (s.cards as any[]) || [];
   // pick the hero: the largest-magnitude stat (the trillion/all-time-high
-  // carries it by default — the biggest number the beat owns)
+  // carries it by default — the biggest number the beat owns).
+  // PHASE-6 layout pass (F13): beats without a $T stat fell through to the
+  // LAST card (a '+$0' delta became the hero). The fallback now parses the
+  // magnitudes and takes the largest; the title comes from the script beat.
+  const mag = (v: unknown): number => {
+    const m = /-?[\d.]+/.exec(String(v ?? ''));
+    return m ? parseFloat(m[0]) : -Infinity;
+  };
   const heroIdx = cards.findIndex((c) => /\$[\d.]+T/.test(String(c.big)));
-  const hero = cards[heroIdx >= 0 ? heroIdx : cards.length - 1] ?? { big: '', label: '', tag: '', tone: 'gold' };
-  const chips = cards.filter((_, i) => i !== heroIdx);
+  const bestIdx = heroIdx >= 0 ? heroIdx : cards.reduce((bi, c, i, a) => (mag(c.big) > mag(a[bi].big) ? i : bi), 0);
+  const hero = cards[bestIdx] ?? { big: '', label: '', tag: '', tone: 'gold' };
+  const chips = cards.filter((_, i) => i !== bestIdx);
   const tone = TONE(hero.tone || 'gold');
   // 100-JUDGE PANEL / Phase 3 item 5 — PER-OBJECT DEPTH FACTORS (report
   // §6 Phase 3: "Extend the parallax differential to the K, hero racks,

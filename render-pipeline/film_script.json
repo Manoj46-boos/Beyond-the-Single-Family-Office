@@ -1,0 +1,1575 @@
+{
+ "title": "Beyond the Single-Family Office",
+ "chapters": [
+  {
+   "index": 0,
+   "id": "open",
+   "title": "The two numbers",
+   "tone": null,
+   "beats": [
+    {
+     "index": 0,
+     "id": "open-0",
+     "vo": "In March 2021, a firm called Archegos Capital lost roughly twenty billion dollars in about forty-eight hours. It was, at the time, one of the fastest destructions of private wealth ever recorded. Most coverage called it a hedge fund implosion. It wasn’t. Archegos was a family office — a single-family office, managing one man’s money.",
+     "pauseAfter": 700,
+     "dropOut": false,
+     "sceneKey": "open-archegos",
+     "type": "archegosFall",
+     "props": {
+      "big": "$20,000,000,000",
+      "label": "gone in 48 hours · March 2021",
+      "source": "U.S. DOJ · Archegos"
+     }
+    },
+    {
+     "index": 1,
+     "id": "open-1",
+     "vo": "Now hold that next to a second number. According to the 2025 RBC and Campden Wealth report, the average North American family office sits on two billion dollars of family wealth, and nearly a third of the average portfolio — twenty-nine percent — is held in private markets.",
+     "pauseAfter": 600,
+     "dropOut": false,
+     "sceneKey": "open-two",
+     "type": "splitNumbers",
+     "props": {
+      "mode": "vs",
+      "cornerNote": "sources for every stat in this video are linked below",
+      "stats": [
+       {
+        "big": "$2.0B",
+        "label": "average NA family office · family wealth",
+        "tone": "up"
+       },
+       {
+        "big": "29%",
+        "label": "of the average portfolio · private markets",
+        "tone": "gold"
+       }
+      ]
+     }
+    },
+    {
+     "index": 2,
+     "id": "open-2",
+     "vo": "Same label. Two completely different realities. And between them sits the question almost nobody answers honestly: at what number does a family office actually make sense — and if you’re below that number, what do you build instead?",
+     "pauseAfter": 650,
+     "dropOut": true,
+     "sceneKey": "open-question",
+     "type": "bigText",
+     "props": {
+      "lines": [
+       "SAME LABEL.",
+       "TWO DIFFERENT REALITIES."
+      ]
+     }
+    },
+    {
+     "index": 3,
+     "id": "open-3",
+     "vo": "Because here’s the uncomfortable part. If you’ve sold a business, or you’re sitting on five, twenty, fifty million dollars, you are being marketed to by an industry designed for people ten times your size. And the default advice — “you should set up a family office” — is, for most people watching this, financially destructive.",
+     "pauseAfter": 700,
+     "dropOut": false,
+     "sceneKey": "open-host",
+     "type": "host",
+     "props": {
+      "stage": "spot",
+      "gesture": "present",
+      "expression": "serious",
+      "entrance": "walk"
+     }
+    },
+    {
+     "index": 4,
+     "id": "open-4",
+     "vo": "In the next twenty minutes I’m going to give you three things: the real cost math, from J.P. Morgan’s own survey data. The structures that actually work between five and fifty million. And the governance framework that separates families who keep wealth from families who merely had it — including why the most-quoted statistic in this entire industry deserves far more skepticism than it gets.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "open-agenda",
+     "type": "agendaStack",
+     "props": {
+      "title": "THE NEXT 20 MINUTES",
+      "items": [
+       {
+        "n": "01",
+        "text": "the real cost math — J.P. Morgan survey data",
+        "tone": "down"
+       },
+       {
+        "n": "02",
+        "text": "the structures that work · $5M–$50M",
+        "tone": "up"
+       },
+       {
+        "n": "03",
+        "text": "the governance framework that keeps wealth",
+        "tone": "gold"
+       }
+      ],
+      "kicker": "+ why the most-quoted statistic deserves skepticism"
+     }
+    },
+    {
+     "index": 5,
+     "id": "open-5",
+     "vo": "Let’s start with what a family office actually is. Because it’s not what most people think.",
+     "pauseAfter": 550,
+     "dropOut": false,
+     "sceneKey": "open-lead",
+     "type": "host",
+     "props": {
+      "stage": "chartstand",
+      "gesture": "leanIn",
+      "expression": "curious"
+     }
+    }
+   ]
+  },
+  {
+   "index": 1,
+   "id": "ch1",
+   "title": "It’s not a portfolio. It’s a company.",
+   "tone": null,
+   "beats": [
+    {
+     "index": 0,
+     "id": "ch1-0",
+     "vo": "A family office is not an investment strategy. It is not a fund. It is a private operating company whose only client is one family — or in the multi-family model, a small group of families.",
+     "pauseAfter": 600,
+     "dropOut": false,
+     "sceneKey": "c1-company",
+     "type": "companyReframe",
+     "props": {
+      "big": "A PRIVATE OPERATING COMPANY",
+      "sub": "whose only client is one family"
+     }
+    },
+    {
+     "index": 1,
+     "id": "ch1-1",
+     "vo": "And like any company, it has payroll, systems, compliance, and overhead. That single reframe explains everything that follows.",
+     "pauseAfter": 650,
+     "dropOut": false,
+     "sceneKey": "c1-org",
+     "type": "orgChart",
+     "props": {
+      "title": "LIKE ANY COMPANY",
+      "boxes": [
+       "payroll",
+       "systems",
+       "compliance",
+       "overhead"
+      ],
+      "kicker": "this reframe explains everything that follows"
+     }
+    },
+    {
+     "index": 2,
+     "id": "ch1-2",
+     "vo": "In the United States, the definition is actually written into law. Under SEC Rule 202(a)(11)(G)-1, a genuine single-family office is excluded from investment-adviser registration only if it meets three conditions: it serves only family clients, it’s wholly owned by family clients and exclusively controlled by family members, and it does not hold itself out to the public as an investment adviser.",
+     "pauseAfter": 700,
+     "dropOut": false,
+     "sceneKey": "c1-sec",
+     "type": "secChecklist",
+     "props": {
+      "source": "SEC Rule 202(a)(11)(G)-1 — the legal definition, not marketing",
+      "items": [
+       {
+        "n": "1",
+        "text": "serves only family clients"
+       },
+       {
+        "n": "2",
+        "text": "wholly owned & exclusively controlled by family members"
+       },
+       {
+        "n": "3",
+        "text": "does not hold itself out to the public as an adviser"
+       }
+      ]
+     }
+    },
+    {
+     "index": 3,
+     "id": "ch1-3",
+     "vo": "Notice what that rule implies. The moment you serve a second, unrelated family, you’re no longer a single-family office — you’re a regulated advisory business. That’s the legal boundary between the two models we’re comparing today.",
+     "pauseAfter": 600,
+     "dropOut": false,
+     "sceneKey": "c1-boundary",
+     "type": "boundaryLine",
+     "props": {
+      "leftLabel": "SFO",
+      "leftSub": "one family",
+      "rightLabel": "MFO / RIA",
+      "rightSub": "regulated advisory business",
+      "caption": "serve a second, unrelated family → you cross the line"
+     }
+    },
+    {
+     "index": 4,
+     "id": "ch1-4",
+     "vo": "What does the office actually do? Four jobs. One: investment management — asset allocation, manager selection, direct deals. Two: the financial plumbing — consolidated reporting across banks and custodians, tax coordination, bill pay, entity administration. Three: risk and legacy — insurance, estate structures, cybersecurity, philanthropy. Four: family governance — succession, next-generation education, decision rights.",
+     "pauseAfter": 700,
+     "dropOut": false,
+     "sceneKey": "c1-jobs",
+     "type": "fourJobs",
+     "props": {
+      "jobs": [
+       {
+        "n": "01",
+        "title": "Investment management",
+        "sub": "allocation · manager selection · direct deals",
+        "tone": "up"
+       },
+       {
+        "n": "02",
+        "title": "Financial plumbing",
+        "sub": "consolidated reporting · tax · bill pay · entities",
+        "tone": "up"
+       },
+       {
+        "n": "03",
+        "title": "Risk & legacy",
+        "sub": "insurance · estates · cybersecurity · philanthropy",
+        "tone": "gold"
+       },
+       {
+        "n": "04",
+        "title": "Family governance",
+        "sub": "succession · next-gen education · decision rights",
+        "tone": "gold"
+       }
+      ]
+     }
+    },
+    {
+     "index": 5,
+     "id": "ch1-5",
+     "vo": "Jobs two through four are where the value quietly lives. And they’re exactly the jobs a normal wealth manager doesn’t do.",
+     "pauseAfter": 650,
+     "dropOut": false,
+     "sceneKey": "c1-value",
+     "type": "valueGap",
+     "props": {
+      "leftTitle": "A normal wealth manager",
+      "leftItems": [
+       "job 1: investments"
+      ],
+      "rightTitle": "The family office",
+      "rightItems": [
+       "jobs 2–4: plumbing · risk · governance"
+      ],
+      "kicker": "the value quietly lives in jobs 2–4"
+     }
+    },
+    {
+     "index": 6,
+     "id": "ch1-6",
+     "vo": "But here’s the catch the brochures skip: to do those four jobs properly, you need people. And people are the cost that breaks the model at smaller scale.",
+     "pauseAfter": 750,
+     "dropOut": true,
+     "sceneKey": "c1-catch",
+     "type": "bigText",
+     "props": {
+      "lines": [
+       "PEOPLE ARE THE COST",
+       "THAT BREAKS THE MODEL."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "index": 2,
+   "id": "ch2",
+   "title": "The cost math nobody shows you",
+   "tone": null,
+   "beats": [
+    {
+     "index": 0,
+     "id": "ch2-0",
+     "vo": "J.P. Morgan’s 2026 Global Family Office Report surveyed offices across the wealth spectrum and published average annual operating costs by size. These are the numbers to memorize:",
+     "pauseAfter": 650,
+     "dropOut": false,
+     "sceneKey": "c2-table",
+     "type": "costTable",
+     "props": {
+      "title": "Average annual operating cost",
+      "source": "J.P. Morgan · 2026 Global Family Office Report",
+      "hold": true,
+      "rows": [
+       {
+        "aum": "$250M or less",
+        "cost": "$0.9M",
+        "note": "the first row — read it again",
+        "tone": "down"
+       },
+       {
+        "aum": "$250M–$500M",
+        "cost": "$1.7M",
+        "tone": "down"
+       },
+       {
+        "aum": "$501M–$999M",
+        "cost": "$3.3M",
+        "tone": "down"
+       },
+       {
+        "aum": "$1 billion+",
+        "cost": "$6.6M",
+        "tone": "down"
+       }
+      ]
+     }
+    },
+    {
+     "index": 1,
+     "id": "ch2-1",
+     "vo": "Read the first row again. The average office managing two hundred fifty million or less spends nine hundred thousand dollars a year — just to exist. That’s before a single external management fee, before fund fees, before performance fees.",
+     "pauseAfter": 800,
+     "dropOut": true,
+     "sceneKey": "c2-firstrow",
+     "type": "statCards",
+     "props": {
+      "title": "Just to exist",
+      "source": "J.P. Morgan · 2026",
+      "cards": [
+       {
+        "big": "$0.9M",
+        "label": "average annual cost · offices ≤$250M — before a single external fee",
+        "tone": "down"
+       },
+       {
+        "big": "+$0",
+        "label": "external fees · fund fees · performance fees stack on top",
+        "tone": "gold"
+       }
+      ]
+     }
+    },
+    {
+     "index": 2,
+     "id": "ch2-2",
+     "vo": "Now run it at fifty million. Nine hundred thousand on fifty million is 1.8% per year in pure overhead. At twenty million, it’s 4.5%. At five million, the arithmetic disqualifies itself.",
+     "pauseAfter": 750,
+     "dropOut": false,
+     "sceneKey": "c2-curve",
+     "type": "costCurve",
+     "props": {
+      "title": "Operating cost as % of assets",
+      "source": "derived · J.P. Morgan 2026",
+      "points": [
+       [
+        5,
+        18
+       ],
+       [
+        10,
+        9
+       ],
+       [
+        20,
+        4.5
+       ],
+       [
+        50,
+        1.8
+       ],
+       [
+        100,
+        0.9
+       ],
+       [
+        150,
+        0.7
+       ],
+       [
+        250,
+        0.68
+       ],
+       [
+        500,
+        0.66
+       ],
+       [
+        1000,
+        0.66
+       ]
+      ],
+      "marks": [
+       {
+        "at": 50,
+        "label": "$50M · 1.8%",
+        "tone": "down"
+       },
+       {
+        "at": 100,
+        "label": "$100M · ~0.9%",
+        "tone": "gold"
+       },
+       {
+        "at": 250,
+        "label": "$250M · <0.7%",
+        "tone": "up"
+       }
+      ],
+      "band": {
+       "from": 0.5,
+       "to": 0.75,
+       "label": "the efficiency zone"
+      },
+      "yLabel": "% of AUM per year",
+      "xLabel": "portfolio size ($M)"
+     }
+    },
+    {
+     "index": 3,
+     "id": "ch2-3",
+     "vo": "And industry cost studies consistently find that sixty to seventy percent of that budget is personnel — the CIO, the controller, the analysts, the administrator. These are fixed costs. They do not shrink because your portfolio had a bad year. A family office is a fixed short position on your own returns that you can’t close.",
+     "pauseAfter": 750,
+     "dropOut": true,
+     "sceneKey": "c2-personnel",
+     "type": "personnelBar",
+     "props": {
+      "title": "Where the budget goes",
+      "source": "industry cost studies",
+      "pct": 65,
+      "pctLabel": "60–70% personnel",
+      "items": [
+       "CIO",
+       "controller",
+       "analysts",
+       "administrator"
+      ],
+      "kicker": "fixed costs — they don’t shrink in a bad year"
+     }
+    },
+    {
+     "index": 4,
+     "id": "ch2-4",
+     "vo": "This is why the honest threshold in the research is not one number — it’s a range. Around one hundred million, a lean office enters the competitive zone at roughly 0.9% of assets. Somewhere between one hundred fifty and two hundred fifty million, operating costs compress below about 0.7% and the structure starts paying for itself. Above two hundred fifty million, it’s genuinely efficient — Campden’s data shows offices above a billion running at roughly 35 basis points.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "c2-zones",
+     "type": "thresholdZones",
+     "props": {
+      "title": "The honest threshold is a range",
+      "zones": [
+       {
+        "label": "entry",
+        "range": "~$100M",
+        "note": "lean office · ~0.9%",
+        "tone": "muted"
+       },
+       {
+        "label": "efficiency",
+        "range": "$150M–$250M",
+        "note": "below 0.7% · pays for itself",
+        "tone": "up"
+       },
+       {
+        "label": "clearly efficient",
+        "range": "$250M+",
+        "note": ">$1B runs at ~35 bps",
+        "tone": "gold"
+       }
+      ],
+      "source": "J.P. Morgan · Campden / RBC"
+     }
+    },
+    {
+     "index": 5,
+     "id": "ch2-5",
+     "vo": "So when someone tells you “single-family offices usually start at a hundred million” — that’s the floor for considering one, not the point where one is obviously right.",
+     "pauseAfter": 700,
+     "dropOut": false,
+     "sceneKey": "c2-stamp",
+     "type": "stampCard",
+     "props": {
+      "stamp": "THE FLOOR ≠ OBVIOUSLY RIGHT",
+      "sub": "“starts at $100M” = the floor for considering one"
+     }
+    },
+    {
+     "index": 6,
+     "id": "ch2-6",
+     "vo": "Now — in fairness, and this channel doesn’t do one-sided arguments — there is a real case for paying that premium. Because the alternative has a hidden cost too.",
+     "pauseAfter": 550,
+     "dropOut": false,
+     "sceneKey": "c2-fair",
+     "type": "host",
+     "props": {
+      "stage": "spot",
+      "gesture": "openPalm",
+      "expression": "warm"
+     }
+    },
+    {
+     "index": 7,
+     "id": "ch2-7",
+     "vo": "Practitioners call it the fragmentation tax: wealth scattered across three banks, two advisors, an accountant who never talks to the lawyer, and nobody holding the consolidated picture. Industry estimates put the drag at roughly half a percent to two percent a year — duplicated fees, missed tax coordination, unmanaged overlap, contradictory advice. And I want to be precise with you: that range is a practitioner estimate, not an audited statistic. But directionally, anyone who has watched five advisors give five different answers understands the mechanism.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "c2-frag",
+     "type": "fragmentationTax",
+     "props": {
+      "title": "THE FRAGMENTATION TAX",
+      "nodes": [
+       "3 banks",
+       "2 advisors",
+       "1 accountant",
+       "1 lawyer"
+      ],
+      "center": "nobody holds the consolidated picture",
+      "drag": "0.5% – 2% per year",
+      "kicker": "a practitioner estimate — not an audited statistic"
+     }
+    },
+    {
+     "index": 8,
+     "id": "ch2-8",
+     "vo": "So the real equation is not “family office versus free.” It’s: does the cost of the office come in below the fragmentation tax it eliminates? At five hundred million, usually yes. At fifty million, almost never — if you’re building the fully-staffed version.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "c2-balance",
+     "type": "scaleBalance",
+     "props": {
+      "leftLabel": "cost of the office",
+      "leftValue": "$0.9M+",
+      "rightLabel": "fragmentation tax",
+      "rightValue": "0.5–2.0%",
+      "verdict500": "at $500M — usually YES",
+      "verdict50": "at $50M — almost never"
+     }
+    },
+    {
+     "index": 9,
+     "id": "ch2-9",
+     "vo": "Which raises the obvious question: what if you don’t build the full version? That’s where this video gets useful. But first, one historical detail most people in this industry don’t know — and it changes how you should think about the whole debate.",
+     "pauseAfter": 750,
+     "dropOut": false,
+     "sceneKey": "c2-cliff",
+     "type": "host",
+     "props": {
+      "stage": "kflip",
+      "gesture": "leanIn",
+      "expression": "curious"
+     }
+    }
+   ]
+  },
+  {
+   "index": 3,
+   "id": "ch3",
+   "title": "The Phipps family already ran this experiment",
+   "tone": null,
+   "beats": [
+    {
+     "index": 0,
+     "id": "ch3-0",
+     "vo": "In 1907, Henry Phipps Jr. — Andrew Carnegie’s partner in Carnegie Steel — set up Bessemer Trust to manage the Phipps family fortune. One of the original American single-family offices.",
+     "pauseAfter": 650,
+     "dropOut": false,
+     "sceneKey": "c3-timeline",
+     "type": "bessemerTimeline",
+     "props": {
+      "focus": 1907
+     }
+    },
+    {
+     "index": 1,
+     "id": "ch3-1",
+     "vo": "Sixty-seven years later, in 1974, the Phipps family did something telling: they opened Bessemer’s infrastructure to other wealthy families. It became a multi-family office — which it remains today.",
+     "pauseAfter": 700,
+     "dropOut": false,
+     "sceneKey": "c3-timeline",
+     "type": "bessemerTimeline",
+     "props": {
+      "focus": 1974
+     }
+    },
+    {
+     "index": 2,
+     "id": "ch3-2",
+     "vo": "Think about what that means. A family with Carnegie-steel money — one of the great fortunes of the American industrial age — concluded that sharing the infrastructure was better than owning it alone. The multi-family office wasn’t invented as a budget product for smaller families. It was pioneered by exactly the people you’d assume would never need one.",
+     "pauseAfter": 800,
+     "dropOut": true,
+     "sceneKey": "c3-lesson",
+     "type": "bigText",
+     "props": {
+      "lines": [
+       "EVEN THE ORIGINAL",
+       "DIDN’T STAY SINGLE."
+      ]
+     }
+    },
+    {
+     "index": 3,
+     "id": "ch3-3",
+     "vo": "So let’s define the model properly. A multi-family office pools staff, systems, and compliance across multiple client families — typically anywhere from ten to two hundred. Fees generally run about 0.5% to 1.5% of assets. You get institutional-grade reporting, tax coordination, and access to private-market deal flow, at a fraction of the standalone cost.",
+     "pauseAfter": 750,
+     "dropOut": false,
+     "sceneKey": "c3-mfo",
+     "type": "mfoModel",
+     "props": {
+      "title": "THE MULTI-FAMILY OFFICE",
+      "stats": [
+       {
+        "big": "10–200",
+        "label": "client families",
+        "tone": "up"
+       },
+       {
+        "big": "0.5–1.5%",
+        "label": "of assets · typical fees",
+        "tone": "gold"
+       }
+      ],
+      "gets": [
+       "institutional-grade reporting",
+       "tax coordination",
+       "private-market deal flow"
+      ],
+      "kicker": "at a fraction of the standalone cost"
+     }
+    },
+    {
+     "index": 4,
+     "id": "ch3-4",
+     "vo": "The trade-offs are real, and I’ll name them. One: your family shares attention with other clients — you are not the only principal. Two: customization is bounded by the platform. Three — and this is the one to diligence hardest — some MFOs earn revenue from product placement on top of advisory fees. So ask any MFO one question before anything else: “Show me every way your firm gets paid on my assets.” If the answer takes more than one sentence, keep asking.",
+     "pauseAfter": 850,
+     "dropOut": false,
+     "sceneKey": "c3-tradeoffs",
+     "type": "tradeoffList",
+     "props": {
+      "title": "The trade-offs are real",
+      "items": [
+       {
+        "n": "1",
+        "text": "you share attention — you are not the only principal",
+        "tone": "down"
+       },
+       {
+        "n": "2",
+        "text": "customization is bounded by the platform",
+        "tone": "down"
+       },
+       {
+        "n": "3",
+        "text": "some MFOs earn product-placement revenue on top of fees",
+        "tone": "down",
+        "bold": true
+       }
+      ],
+      "kicker": "“Show me every way your firm gets paid on my assets.”",
+      "kickerTone": "gold"
+     }
+    },
+    {
+     "index": 5,
+     "id": "ch3-5",
+     "vo": "But the MFO isn’t the only alternative. There’s a third structure that has quietly become the default for the five-to-fifty-million bracket — and it didn’t exist in meaningful form fifteen years ago.",
+     "pauseAfter": 700,
+     "dropOut": false,
+     "sceneKey": "c3-bridge",
+     "type": "host",
+     "props": {
+      "stage": "spot",
+      "gesture": "pointR",
+      "expression": "curious"
+     }
+    }
+   ]
+  },
+  {
+   "index": 4,
+   "id": "ch4",
+   "title": "The virtual family office",
+   "tone": null,
+   "beats": [
+    {
+     "index": 0,
+     "id": "ch4-0",
+     "vo": "The virtual family office — VFO — is the family office deconstructed into its functions and reassembled without the payroll.",
+     "pauseAfter": 650,
+     "dropOut": false,
+     "sceneKey": "c4-vfo",
+     "type": "vfoAssembly",
+     "props": {
+      "title": "THE VIRTUAL FAMILY OFFICE",
+      "sub": "deconstructed into functions · reassembled without the payroll"
+     }
+    },
+    {
+     "index": 1,
+     "id": "ch4-1",
+     "vo": "Instead of employing a CIO, a controller, and an administrator, you retain independent specialists — an investment advisor, an estate attorney, a tax accountant — and coordinate them through one quarterback: either yourself, or a dedicated professional. The nervous system is software: consolidation platforms like Addepar, Masttro, or Kubera aggregate every account, entity, and asset into a single real-time balance sheet.",
+     "pauseAfter": 750,
+     "dropOut": false,
+     "sceneKey": "c4-network",
+     "type": "vfoNetwork",
+     "props": {
+      "title": "RETAIN · DON’T EMPLOY",
+      "specialists": [
+       "investment advisor",
+       "estate attorney",
+       "tax accountant"
+      ],
+      "quarterback": "THE QUARTERBACK",
+      "qbSub": "you, or a dedicated professional",
+      "software": [
+       "Addepar",
+       "Masttro",
+       "Kubera"
+      ],
+      "softwareLabel": "the nervous system is software"
+     }
+    },
+    {
+     "index": 2,
+     "id": "ch4-2",
+     "vo": "That technology layer matters more than it sounds. The RBC/Campden data shows family offices replacing manual reporting with automated tools at speed — adoption jumped from 46% in 2024 to 69% in 2025. The same category of tooling a billion-dollar office uses is now available to a twenty-million-dollar family for a software subscription. That is the structural change that makes the VFO possible.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "c4-adoption",
+     "type": "adoptionJump",
+     "props": {
+      "title": "Automated reporting adoption",
+      "source": "RBC / Campden Wealth · NA Family Office Report",
+      "from": {
+       "label": "2024",
+       "pct": 46
+      },
+      "to": {
+       "label": "2025",
+       "pct": 69
+      },
+      "kicker": "the same tooling, for a software subscription"
+     }
+    },
+    {
+     "index": 3,
+     "id": "ch4-3",
+     "vo": "Here’s the ladder, by asset level — and this is the framework to save this video for:",
+     "pauseAfter": 550,
+     "dropOut": false,
+     "sceneKey": "c4-ladder-lead",
+     "type": "host",
+     "props": {
+      "stage": "chartstand",
+      "gesture": "present",
+      "expression": "warm"
+     }
+    },
+    {
+     "index": 4,
+     "id": "ch4-4",
+     "vo": "Tier one — five to fifteen million: the coordinated advisor network. You are the quarterback. Five to ten hours a month of your time. You keep your existing specialists but impose one consolidated report and one annual all-hands review. All-in cost: roughly 0.5% to 0.8% of assets. What you’re buying is coordination, not staff.",
+     "pauseAfter": 750,
+     "dropOut": false,
+     "sceneKey": "c4-ladder",
+     "type": "decisionLadder",
+     "props": {
+      "focus": 1
+     }
+    },
+    {
+     "index": 5,
+     "id": "ch4-5",
+     "vo": "Tier two — fifteen to fifty million: the professionally coordinated VFO. You hire the quarterback — a dedicated coordinator or firm that runs the advisor network, owns the reporting, and manages the calendar of decisions. Your time drops to two to five hours a month. Cost: roughly 0.6% to 1.25%.",
+     "pauseAfter": 750,
+     "dropOut": false,
+     "sceneKey": "c4-ladder",
+     "type": "decisionLadder",
+     "props": {
+      "focus": 2
+     }
+    },
+    {
+     "index": 6,
+     "id": "ch4-6",
+     "vo": "Tier three — fifty to a hundred million: the lean single-family office. A fractional senior professional — call it a chief of staff for wealth — plus outsourced functions. You’re now genuinely operating an office, just without full-time employees. Cost: roughly 0.75% to 1.5%. And this is the tier where the MFO comparison gets serious, because a good MFO may deliver more infrastructure for less.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "c4-ladder",
+     "type": "decisionLadder",
+     "props": {
+      "focus": 3
+     }
+    },
+    {
+     "index": 7,
+     "id": "ch4-7",
+     "vo": "Tier four — a hundred million to two hundred fifty million and beyond: the real SFO conversation. Now the J.P. Morgan math from chapter two starts working in your favor, and the question becomes about control and complexity, not survival.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "c4-ladder",
+     "type": "decisionLadder",
+     "props": {
+      "focus": 4
+     }
+    },
+    {
+     "index": 8,
+     "id": "ch4-8",
+     "vo": "Notice what the ladder is really saying. The family office is not a status you unlock at a number. It’s a set of functions you buy in the cheapest combination that covers your complexity.",
+     "pauseAfter": 750,
+     "dropOut": true,
+     "sceneKey": "c4-ladder-truth",
+     "type": "bigText",
+     "props": {
+      "lines": [
+       "NOT A STATUS YOU UNLOCK.",
+       "A SET OF FUNCTIONS YOU BUY."
+      ]
+     }
+    },
+    {
+     "index": 9,
+     "id": "ch4-9",
+     "vo": "A founder with eight million in one brokerage account needs less office than a family with eight million across three countries, two trusts, and an operating business. Complexity — not net worth — is the true pricing variable.",
+     "pauseAfter": 700,
+     "dropOut": false,
+     "sceneKey": "c4-complexity",
+     "type": "complexityVs",
+     "props": {
+      "leftTitle": "FOUNDER A · $8M",
+      "leftItems": [
+       "one brokerage account"
+      ],
+      "rightTitle": "FAMILY B · $8M",
+      "rightItems": [
+       "three countries",
+       "two trusts",
+       "an operating business"
+      ],
+      "kicker": "complexity — not net worth — is the pricing variable"
+     }
+    },
+    {
+     "index": 10,
+     "id": "ch4-10",
+     "vo": "And once you have the structure, there’s one investment mechanism these lean offices increasingly use to compete with the giants. It’s also the mechanism most likely to hurt an unprepared family. Let’s talk about co-investing.",
+     "pauseAfter": 700,
+     "dropOut": false,
+     "sceneKey": "c4-bridge",
+     "type": "host",
+     "props": {
+      "stage": "kflip",
+      "gesture": "leanIn",
+      "expression": "serious"
+     }
+    }
+   ]
+  },
+  {
+   "index": 5,
+   "id": "ch5",
+   "title": "Co-investing: the fee escape hatch, and its trapdoor",
+   "tone": null,
+   "beats": [
+    {
+     "index": 0,
+     "id": "ch5-0",
+     "vo": "A co-investment is a direct stake in a specific company or asset, alongside a lead sponsor — usually a private equity fund manager — outside the fund’s fee structure. Instead of paying two-and-twenty on a blind pool, co-invested capital frequently carries zero management fee and zero carried interest on that deal.",
+     "pauseAfter": 750,
+     "dropOut": false,
+     "sceneKey": "c5-def",
+     "type": "coinvestDef",
+     "props": {
+      "leftTitle": "THE FUND",
+      "leftItems": [
+       "2% management fee",
+       "20% carried interest",
+       "a blind pool"
+      ],
+      "rightTitle": "THE CO-INVESTMENT",
+      "rightItems": [
+       "0% management fee",
+       "0% carry — frequently",
+       "a specific company, alongside the sponsor"
+      ]
+     }
+    },
+    {
+     "index": 1,
+     "id": "ch5-1",
+     "vo": "That’s why family offices have piled in. Citi’s 2025 survey found 70% of family offices engaged in direct investing. And the newest RBC/Campden data shows the shift accelerating: direct investments now average 45% of the private-markets book — ahead of fund commitments at 36%. The family office world is moving from buying funds to buying deals.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "c5-shift",
+     "type": "directShift",
+     "props": {
+      "title": "The private-markets book",
+      "source": "Citi 2025 · RBC / Campden 2026",
+      "bars": [
+       {
+        "label": "direct investments",
+        "pct": 45,
+        "tone": "up"
+       },
+       {
+        "label": "fund commitments",
+        "pct": 36,
+        "tone": "muted"
+       }
+      ],
+      "stat": {
+       "big": "70%",
+       "label": "of family offices invest directly · Citi 2025",
+       "tone": "gold"
+      },
+      "kicker": "from buying funds to buying deals"
+     }
+    },
+    {
+     "index": 2,
+     "id": "ch5-2",
+     "vo": "Mechanically, most co-investments run through a special purpose vehicle — an SPV, typically an LLC or limited partnership created for that one transaction. It ring-fences the risk: if the deal fails, losses are contained inside the vehicle. It pools co-investors into one line on the cap table. And it carries its own formation, legal, and administration costs — which are real, and which small tickets can’t amortize.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "c5-spv",
+     "type": "spvRingfence",
+     "props": {
+      "title": "THE SPV — SPECIAL PURPOSE VEHICLE",
+      "inside": "the deal’s losses stay inside",
+      "outside": "your other assets stay outside",
+      "costs": "formation · legal · administration — real costs, fixed",
+      "kicker": "small tickets can’t amortize them"
+     }
+    },
+    {
+     "index": 3,
+     "id": "ch5-3",
+     "vo": "There are three ways to play, and they trade off differently. One: single-deal SPVs. Maximum control, deal-by-deal terms. The cost is administrative sprawl — dozens of entities, each with filings and tax returns.",
+     "pauseAfter": 650,
+     "dropOut": false,
+     "sceneKey": "c5-ways",
+     "type": "threeWays",
+     "props": {
+      "focus": 1
+     }
+    },
+    {
+     "index": 4,
+     "id": "ch5-4",
+     "vo": "Two: club deals. Two or three families form one vehicle together and split the diligence. You access bigger deals — but you inherit partner risk. Different time horizons, different risk appetites, different exit needs. The families that do this well agree in writing, before wiring money, on capital calls, follow-ons, and exit triggers. The ones that don’t discover their differences at the worst possible moment.",
+     "pauseAfter": 750,
+     "dropOut": false,
+     "sceneKey": "c5-ways",
+     "type": "threeWays",
+     "props": {
+      "focus": 2
+     }
+    },
+    {
+     "index": 5,
+     "id": "ch5-5",
+     "vo": "Three: sidecars. Pre-committed capital alongside a manager, deployed across multiple deals, often at discounted fees — think 0.5–1% management and 10–15% carry instead of the standard. Efficient, repeatable — but you’re taking allocation risk on the manager’s future deal flow.",
+     "pauseAfter": 750,
+     "dropOut": false,
+     "sceneKey": "c5-ways",
+     "type": "threeWays",
+     "props": {
+      "focus": 3
+     }
+    },
+    {
+     "index": 6,
+     "id": "ch5-6",
+     "vo": "Now the other side of the ledger — the part the co-investing brochures underweight.",
+     "pauseAfter": 500,
+     "dropOut": false,
+     "sceneKey": "c5-flip",
+     "type": "host",
+     "props": {
+      "stage": "spot",
+      "gesture": "openPalm",
+      "expression": "serious"
+     }
+    },
+    {
+     "index": 7,
+     "id": "ch5-7",
+     "vo": "First: concentration. A fund position fails at the margin. A co-investment fails at the center. Zero fees on a zero is still zero.",
+     "pauseAfter": 700,
+     "dropOut": true,
+     "sceneKey": "c5-traps",
+     "type": "trapdoorList",
+     "props": {
+      "focus": 1
+     }
+    },
+    {
+     "index": 8,
+     "id": "ch5-8",
+     "vo": "Second: adverse selection. Ask why you’re being shown the deal. Sometimes the answer is genuine relationship access. Sometimes the sponsor needs to fill an equity gap the fund can’t or won’t take. You will not always be told which.",
+     "pauseAfter": 700,
+     "dropOut": false,
+     "sceneKey": "c5-traps",
+     "type": "trapdoorList",
+     "props": {
+      "focus": 2
+     }
+    },
+    {
+     "index": 9,
+     "id": "ch5-9",
+     "vo": "Third: compressed diligence. Fund investing gives you months to evaluate a manager. Co-investments often give you weeks to evaluate a company — a fundamentally different skill. And fourth: follow-on obligations. Deals need rescue capital. If you can’t write the second check, your first check can get diluted — or worse.",
+     "pauseAfter": 750,
+     "dropOut": false,
+     "sceneKey": "c5-traps",
+     "type": "trapdoorList",
+     "props": {
+      "focus": 3
+     }
+    },
+    {
+     "index": 10,
+     "id": "ch5-10",
+     "vo": "So here’s the line I’d underline in this entire video: co-investing is a capacity decision before it is an investment decision. If your structure — your VFO, your club, your lean office — can’t do company-level diligence and hold reserves for follow-ons, the fee savings are not free. You’re being paid to absorb risk someone else declined.",
+     "pauseAfter": 850,
+     "dropOut": true,
+     "sceneKey": "c5-line",
+     "type": "bigText",
+     "props": {
+      "lines": [
+       "A CAPACITY DECISION",
+       "BEFORE AN INVESTMENT DECISION."
+      ]
+     }
+    },
+    {
+     "index": 11,
+     "id": "ch5-11",
+     "vo": "And that brings us to the market context — because the last three years changed what “private markets” even means for returns.",
+     "pauseAfter": 600,
+     "dropOut": false,
+     "sceneKey": "c5-bridge",
+     "type": "host",
+     "props": {
+      "stage": "chartstand",
+      "gesture": "leanIn",
+      "expression": "curious"
+     }
+    }
+   ]
+  },
+  {
+   "index": 6,
+   "id": "ch6",
+   "title": "The private markets reality check",
+   "tone": null,
+   "beats": [
+    {
+     "index": 0,
+     "id": "ch6-0",
+     "vo": "Remember the opening number: private markets are 29% of the average North American family office portfolio, per RBC and Campden. The largest single asset class in the survey. So the honest question is: has it been earning its place?",
+     "pauseAfter": 700,
+     "dropOut": false,
+     "sceneKey": "c6-lead",
+     "type": "host",
+     "props": {
+      "stage": "chartstand",
+      "gesture": "present",
+      "expression": "serious"
+     }
+    },
+    {
+     "index": 1,
+     "id": "ch6-1",
+     "vo": "McKinsey’s 2026 Global Private Markets Report gives the uncomfortable answer. In 2025, top-quartile global buyout funds — the best twenty-five percent — returned a pooled IRR of about 8%. The S&P 500 returned 18%. MSCI World, 22%.",
+     "pauseAfter": 800,
+     "dropOut": true,
+     "sceneKey": "c6-returns",
+     "type": "barsCompare",
+     "props": {
+      "title": "2025 returns",
+      "source": "McKinsey GPMR 2026",
+      "bars": [
+       {
+        "label": "top-quartile buyout funds",
+        "value": 8,
+        "tag": "the BEST 25%",
+        "tone": "down"
+       },
+       {
+        "label": "S&P 500",
+        "value": 18,
+        "tone": "up"
+       },
+       {
+        "label": "MSCI World",
+        "value": 22,
+        "tone": "up"
+       }
+      ],
+      "footnote": "top quartile = the best 25% of funds"
+     }
+    },
+    {
+     "index": 2,
+     "id": "ch6-2",
+     "vo": "Let that sit. The best quartile of an entire asset class delivered less than half of what a public index fund delivered — an index fund anyone can buy for three basis points. And the older vintages are worse: McKinsey puts 2015–17 buyout vintages at roughly 2% IRR.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "c6-vintages",
+     "type": "vintageChart",
+     "props": {
+      "title": "Buyout vintage IRR",
+      "source": "McKinsey GPMR 2026",
+      "bars": [
+       {
+        "label": "2015–17 vintages",
+        "value": 2,
+        "tone": "down"
+       },
+       {
+        "label": "newer vintages",
+        "value": 15,
+        "tag": "largely unrealized marks",
+        "tone": "gold"
+       }
+      ],
+      "footnote": "paper returns are not distributions"
+     }
+    },
+    {
+     "index": 3,
+     "id": "ch6-3",
+     "vo": "The liquidity picture compounds it. More than 16,000 portfolio companies — 52% of all buyout-backed inventory — have now been held over four years, the highest share on record. The typical hold is now more than six and a half years. McKinsey’s phrase for investor liquidity is “more a trickle than a flood.” Your capital isn’t just earning less. It’s staying locked longer.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "c6-lockup",
+     "type": "lockupVisual",
+     "props": {
+      "title": "THE LOCK-UP",
+      "stat": {
+       "big": "52%",
+       "label": "of buyout-backed companies held >4 years",
+       "tone": "down"
+      },
+      "stat2": {
+       "big": "6.5+ yrs",
+       "label": "the typical hold — highest on record",
+       "tone": "gold"
+      },
+      "companies": 16000,
+      "quote": "“more a trickle than a flood” — McKinsey, on liquidity"
+     }
+    },
+    {
+     "index": 4,
+     "id": "ch6-4",
+     "vo": "Now — the other side, because the data has one.",
+     "pauseAfter": 450,
+     "dropOut": false,
+     "sceneKey": "c6-otherside",
+     "type": "host",
+     "props": {
+      "stage": "spot",
+      "gesture": "openPalm",
+      "expression": "warm"
+     }
+    },
+    {
+     "index": 5,
+     "id": "ch6-5",
+     "vo": "2025 was also a genuine recovery year for the industry: deals above 500 million dollars rose 44% to over a trillion dollars, the highest on record for that size bracket. Exit value rose over 40%. IPO exit volume nearly doubled. The machinery is moving again. And the strategic logic of privates was never “beat the S&P every year” — it’s access to companies and return streams public markets don’t offer, over horizons public investors won’t hold. Newer vintages show around 15% IRR — though McKinsey is careful to note those are largely unrealized marks. Paper returns are not distributions.",
+     "pauseAfter": 850,
+     "dropOut": false,
+     "sceneKey": "c6-recovery",
+     "type": "recoveryStats",
+     "props": {
+      "title": "2025 — the recovery year",
+      "source": "McKinsey GPMR 2026",
+      "stats": [
+       {
+        "big": "+44%",
+        "label": "deals >$500M — to over $1T",
+        "tone": "up"
+       },
+       {
+        "big": "+40%",
+        "label": "exit value",
+        "tone": "up"
+       },
+       {
+        "big": "~2×",
+        "label": "IPO exit volume",
+        "tone": "up"
+       }
+      ],
+      "kicker": "paper returns are not distributions"
+     }
+    },
+    {
+     "index": 6,
+     "id": "ch6-6",
+     "vo": "And the families themselves are adjusting. Citi’s 2026 survey of 350-plus family offices found nearly half increased public equity exposure during the year — public markets became the top destination for new capital, precisely because of the liquidity and transparency this chapter just described.",
+     "pauseAfter": 700,
+     "dropOut": false,
+     "sceneKey": "c6-citi",
+     "type": "statCards",
+     "props": {
+      "title": "The families are adjusting",
+      "source": "Citi · 2026 Global Family Office Report · 350+ offices",
+      "cards": [
+       {
+        "big": "~½",
+        "label": "increased public equity exposure",
+        "tone": "up"
+       },
+       {
+        "big": "#1",
+        "label": "public markets — top destination for new capital",
+        "tone": "gold"
+       }
+      ]
+     }
+    },
+    {
+     "index": 7,
+     "id": "ch6-7",
+     "vo": "So the balanced read is this: private markets remain a legitimate pillar — but the era of treating a fund commitment as automatically sophisticated is over. The families getting this right are doing fewer, more selective deals, demanding deal-level transparency, and keeping more liquidity than the 2021 playbook prescribed. Which is exactly why the last chapter — the least glamorous one — is the one that actually decides whether any of this survives.",
+     "pauseAfter": 850,
+     "dropOut": false,
+     "sceneKey": "c6-balance",
+     "type": "balancedScale",
+     "props": {
+      "leftTitle": "THE CASE FOR PRIVATES",
+      "leftItems": [
+       "access",
+       "control",
+       "horizon"
+      ],
+      "rightTitle": "THE CASE FOR CAUTION",
+      "rightItems": [
+       "8% vs 18%",
+       "record lock-ups",
+       "unrealized marks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "index": 7,
+   "id": "ch7",
+   "title": "Governance: why the $20 billion died",
+   "tone": null,
+   "beats": [
+    {
+     "index": 0,
+     "id": "ch7-0",
+     "vo": "Let’s close the loop from the cold open. Archegos wasn’t only a leverage story. It was a governance story. One principal. No independent risk authority with the power to say no. No investment committee that could force deleveraging. Total control — right up until total control meant total loss. Bill Hwang was convicted of fraud and market manipulation and sentenced to eighteen years in prison in November 2024.",
+     "pauseAfter": 850,
+     "dropOut": false,
+     "sceneKey": "c7-postmortem",
+     "type": "governancePostmortem",
+     "props": {
+      "title": "THE GOVERNANCE POST-MORTEM",
+      "failures": [
+       {
+        "n": "1",
+        "text": "one principal — total control"
+       },
+       {
+        "n": "2",
+        "text": "no independent risk authority"
+       },
+       {
+        "n": "3",
+        "text": "no committee that could force deleveraging"
+       }
+      ],
+      "verdict": "Bill Hwang · convicted · 18 years · November 2024",
+      "kicker": "the structure did exactly what it was designed to do"
+     }
+    },
+    {
+     "index": 1,
+     "id": "ch7-1",
+     "vo": "The family office structure did exactly what it was designed to do: it gave one person absolute authority. Nothing in the structure required that authority to be checked.",
+     "pauseAfter": 800,
+     "dropOut": true,
+     "sceneKey": "c7-absolute",
+     "type": "bigText",
+     "props": {
+      "lines": [
+       "ABSOLUTE AUTHORITY.",
+       "ZERO CHECKS."
+      ]
+     }
+    },
+    {
+     "index": 2,
+     "id": "ch7-2",
+     "vo": "That’s the extreme case. The everyday case is quieter, and the survey data shows it everywhere. Citi’s 2026 report: about one-third of family offices expect a leadership transition within five years — yet respondents cite unclear succession plans and unprepared next-generation leaders as significant challenges. And the 2026 RBC/Campden North America report found that roughly half of family offices lack a complete succession plan. Half. These are the most sophisticated private investors in the world, and a coin flip’s worth of them haven’t documented who takes over.",
+     "pauseAfter": 900,
+     "dropOut": false,
+     "sceneKey": "c7-succession",
+     "type": "successionGap",
+     "props": {
+      "title": "The succession gap",
+      "stats": [
+       {
+        "big": "1/3",
+        "label": "expect a leadership transition within 5 years",
+        "tone": "gold"
+       },
+       {
+        "big": "~½",
+        "label": "lack a complete succession plan",
+        "tone": "down"
+       }
+      ],
+      "source": "Citi 2026 · RBC / Campden 2026",
+      "kicker": "a coin flip’s worth haven’t documented who takes over"
+     }
+    },
+    {
+     "index": 3,
+     "id": "ch7-3",
+     "vo": "Now, about that famous statistic. You’ve heard it: “70% of family wealth is gone by the second generation, 90% by the third.” It traces back to a study by the Williams Group of a few thousand families, and it has been repeated for twenty years. But it deserves real skepticism: the underlying methodology has never been fully published for independent review, “failure” mixes investment losses with family conflict and simple asset dilution across more descendants, and wealth that splits across twelve heirs looks like “loss” even when every heir is rich.",
+     "pauseAfter": 900,
+     "dropOut": false,
+     "sceneKey": "c7-myth",
+     "type": "mythStrike",
+     "props": {
+      "myth": "70% gone by gen 2 · 90% by gen 3",
+      "origin": "the Williams Group study · repeated for 20 years",
+      "strikes": [
+       "methodology never fully published for independent review",
+       "“failure” mixes losses, conflict, and dilution",
+       "twelve rich heirs reads as “loss”"
+      ],
+      "verdict": "not an audited fact — treat it with suspicion"
+     }
+    },
+    {
+     "index": 4,
+     "id": "ch7-4",
+     "vo": "I’m not telling you the number is wrong — I’m telling you it’s not the audited fact it’s usually presented as, and you should be suspicious of any advisor who leads with it.",
+     "pauseAfter": 700,
+     "dropOut": false,
+     "sceneKey": "c7-mythhost",
+     "type": "host",
+     "props": {
+      "stage": "spot",
+      "gesture": "shrug",
+      "expression": "skeptical"
+     }
+    },
+    {
+     "index": 5,
+     "id": "ch7-5",
+     "vo": "What is well-documented is narrower and more useful: the surveys above show succession planning is the most common institutional gap, and practitioners consistently identify family conflict and unprepared heirs — not market returns — as the dominant cause of wealth erosion. The portfolio rarely kills the family. The decision process does.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "c7-decision",
+     "type": "bigText",
+     "props": {
+      "lines": [
+       "THE PORTFOLIO RARELY KILLS",
+       "THE FAMILY. THE DECISIONS DO."
+      ]
+     }
+    },
+    {
+     "index": 6,
+     "id": "ch7-6",
+     "vo": "So what does good governance actually look like? The research converges on three pillars — and they scale down. You can run all three at twenty million:",
+     "pauseAfter": 600,
+     "dropOut": false,
+     "sceneKey": "c7-pillars-lead",
+     "type": "host",
+     "props": {
+      "stage": "chartstand",
+      "gesture": "present",
+      "expression": "warm"
+     }
+    },
+    {
+     "index": 7,
+     "id": "ch7-7",
+     "vo": "People: an investment committee. Even if it’s you, your spouse, and one independent advisor. Its job is to make investment decisions as a body, not as an individual mood.",
+     "pauseAfter": 650,
+     "dropOut": false,
+     "sceneKey": "c7-pillars",
+     "type": "pillarTrio",
+     "props": {
+      "focus": 1
+     }
+    },
+    {
+     "index": 8,
+     "id": "ch7-8",
+     "vo": "Authority: a written charter. One page is enough to start. What can the committee approve alone? What needs family consent? What’s off-limits — leverage limits, concentration caps, sectors you won’t touch? Archegos, formally, had no document that could stop Bill Hwang. Your charter is the document that can stop you.",
+     "pauseAfter": 750,
+     "dropOut": false,
+     "sceneKey": "c7-pillars",
+     "type": "pillarTrio",
+     "props": {
+      "focus": 2
+     }
+    },
+    {
+     "index": 9,
+     "id": "ch7-9",
+     "vo": "Process: a fixed cadence. Quarterly meetings, written minutes, every decision documented with its rationale. This feels bureaucratic until the day two family members remember the same decision differently — and the minutes settle it in thirty seconds.",
+     "pauseAfter": 750,
+     "dropOut": false,
+     "sceneKey": "c7-pillars",
+     "type": "pillarTrio",
+     "props": {
+      "focus": 3
+     }
+    },
+    {
+     "index": 10,
+     "id": "ch7-10",
+     "vo": "That’s it. Not a forty-page family constitution. One page of decision rights, one recurring meeting, one written record. The billion-dollar version of governance is just this, with more lawyers.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "c7-govcard",
+     "type": "governanceCard",
+     "props": {
+      "title": "THAT’S IT.",
+      "items": [
+       "one page of decision rights",
+       "one recurring meeting",
+       "one written record"
+      ],
+      "kicker": "the billion-dollar version is just this, with more lawyers"
+     }
+    }
+   ]
+  },
+  {
+   "index": 8,
+   "id": "close",
+   "title": "What “enough” actually means",
+   "tone": null,
+   "beats": [
+    {
+     "index": 0,
+     "id": "close-0",
+     "vo": "So let’s answer the title question. What is “enough” for a family office?",
+     "pauseAfter": 550,
+     "dropOut": false,
+     "sceneKey": "close-lead",
+     "type": "host",
+     "props": {
+      "stage": "spot",
+      "gesture": "present",
+      "expression": "warm"
+     }
+    },
+    {
+     "index": 1,
+     "id": "close-1",
+     "vo": "The honest answer from the data: a fully-staffed single-family office starts making arithmetic sense around a hundred million, becomes clearly efficient somewhere between one-fifty and two-fifty, and is close to unquestionable above that. Below a hundred million, you’re not buying capability — you’re paying a premium for the word “office.”",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "close-answer",
+     "type": "enoughAnswer",
+     "props": {
+      "rows": [
+       {
+        "range": "~$100M",
+        "verdict": "arithmetic starts to work",
+        "tone": "muted"
+       },
+       {
+        "range": "$150–250M",
+        "verdict": "clearly efficient",
+        "tone": "up"
+       },
+       {
+        "range": "$250M+",
+        "verdict": "close to unquestionable",
+        "tone": "gold"
+       },
+       {
+        "range": "below $100M",
+        "verdict": "a premium for the word “office”",
+        "tone": "down"
+       }
+      ],
+      "source": "J.P. Morgan · Campden / RBC · practitioner consensus"
+     }
+    },
+    {
+     "index": 2,
+     "id": "close-2",
+     "vo": "But here’s the reframe I want to leave you with. “Enough” was never really a net-worth number. It’s the point where your complexity — entities, jurisdictions, generations, illiquid deals — outgrows your current coordination. A twenty-million-dollar family with three trusts and a co-investment program may need more governance than a hundred-million-dollar family in index funds.",
+     "pauseAfter": 850,
+     "dropOut": false,
+     "sceneKey": "close-reframe",
+     "type": "complexityReframe",
+     "props": {
+      "big": "COMPLEXITY",
+      "sub": "entities · jurisdictions · generations · illiquid deals",
+      "vs": "net worth",
+      "example": "$20M + three trusts + a co-invest program > $100M in index funds"
+     }
+    },
+    {
+     "index": 3,
+     "id": "close-3",
+     "vo": "So the playbook, compressed: below fifteen million, coordinate your advisors yourself and pay for consolidation. Fifteen to fifty, hire the quarterback — the virtual family office. Fifty to a hundred, run the lean office and price it honestly against a multi-family office. Above a hundred, have the real single-family conversation. And at every single tier: charter, committee, cadence — because the structure preserves the wealth, but the governance is what preserves the family.",
+     "pauseAfter": 900,
+     "dropOut": false,
+     "sceneKey": "close-playbook",
+     "type": "playbookLadder",
+     "props": {
+      "focus": 0,
+      "hold": true
+     }
+    },
+    {
+     "index": 4,
+     "id": "close-4",
+     "vo": "Bessemer figured this out in 1974. Archegos proved the inverse in 2021. The data in between is just the arithmetic.",
+     "pauseAfter": 750,
+     "dropOut": true,
+     "sceneKey": "close-bookend",
+     "type": "bookendLine",
+     "props": {
+      "left": {
+       "year": "1974",
+       "text": "Bessemer shares the infrastructure",
+       "tone": "up"
+      },
+      "right": {
+       "year": "2021",
+       "text": "Archegos proves the inverse",
+       "tone": "down"
+      }
+     }
+    },
+    {
+     "index": 5,
+     "id": "close-5",
+     "vo": "If you’re operating in one of these tiers right now, I want to hear which one — and which structure you actually chose — in the comments; the real-world answers are more valuable than any report I can cite. If this saved you from a six-figure mistake, share it with the one person you know who’s about to make it. And the next video breaks down the co-investment diligence checklist — the exact questions to ask before wiring into a deal. Subscribe so it finds you.",
+     "pauseAfter": 800,
+     "dropOut": false,
+     "sceneKey": "close-comment",
+     "type": "commentPrompt",
+     "props": {
+      "question": "Which tier are you operating in — and what did you choose?",
+      "sub": "the real-world answers are more valuable than any report I can cite"
+     }
+    },
+    {
+     "index": 6,
+     "id": "close-6",
+     "vo": "I’ll see you in the next one.",
+     "pauseAfter": 600,
+     "dropOut": false,
+     "sceneKey": "close-end",
+     "type": "endScreen",
+     "props": {}
+    }
+   ]
+  }
+ ]
+}

@@ -111,3 +111,31 @@ Run these before every upload. No upload while a frame fails the squint test.
 ---
 
 *This video is for informational purposes only and does not constitute investment, legal, or tax advice — the disclaimer is in the video itself, exactly as the script specifies.*
+
+---
+
+## Render pipeline (Python, free, Kaggle-ready)
+
+`render-pipeline/` holds a second, deterministic render path for the same script —
+Pillow + numpy drawing, edge-tts narration, ffmpeg encoding. It exists because the
+review found the stick man absent from half the scene runs and never touching a
+number; this pipeline puts a rigged presenter ("The Archivist") beside every scene
+with a layout checker that proves contact (175 of 233 gestures physically touch the
+data) and forbids overlapping or clipped text (40 px floor, reserved caption band).
+
+```
+cd render-pipeline
+python -m ledger.render --out out --name the-private-ledger          # full film
+python -m ledger.render --from 0 --to 30 --out out --name preview    # excerpt
+```
+
+`kaggle_render.ipynb` renders the film on Kaggle CPUs and uploads the MP4 to a
+Hugging Face dataset repo (your own `HF_TOKEN` secret — never printed).
+
+QA gates that ship with the repo:
+- `node tools/render-check.mjs` — compiles the engine, renders evidence frames,
+  and FAILS on any collision-guard violation, caption-zone breach, hand-ink miss
+  or scale-law breach (the PHASE-6 layout pass drives this to zero findings).
+- `python render-pipeline` layout check — every card, text block and the
+  presenter's body is claimed per frame; overlaps, off-card text, caption-band
+  entries and safe-area exits are reported per run.
