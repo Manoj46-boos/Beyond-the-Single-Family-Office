@@ -84,13 +84,19 @@ export function archegosFallScene(g: SceneCtx): void {
   // frame's one bright mass at the phone gate; the collapse frame read as
   // a dark void with 1% bright pixels). The counter, rule and label stay
   // on the wall above; the correction chip pins onto the desk.
-  deskPlate(ctx, 340, 640, 1240, 150, { rules: 2 });
+  // AUDIT FIX TS-06: the plate moved DOWN (710-850, still clear of the
+  // caption band) and the floor band raised to 690 — the rubble pile now
+  // rests visibly ON the plate's top edge instead of sinking behind it.
+  deskPlate(ctx, 340, 710, 1240, 140, { rules: 2 });
   const cx = W * 0.5;
   const big = String(g.s.big ?? '$20,000,000,000');
   const label = String(g.s.label ?? 'gone in 48 hours');
   // the collapse timeline: 0-0.8s the tower stands, 0.8-2.2s it falls
   const fallP = clamp01((t - 800) / 1400);
-  const settle = springTo(0, 1, clamp01((t - 2200) / 600), 170, 20);
+  // AUDIT FIX TS-06 (bug): springTo's third argument is MILLISECONDS; the
+  // 0-1 progress passed here kept the spring at ~0 forever, so counterA
+  // never crossed 0.01 and the $20B numeral NEVER rendered. Now it lands.
+  const settle = springTo(0, 1, Math.max(0, t - 2200), 170, 20);
   // THE TOWER — 5 gold blocks. THE PREMIUM COLLAPSE: blocks fall with
   // stagger + rotation, decelerating INTO the floor band (a demolition
   // that reads as physics), tipping over and settling at the horizon —
@@ -98,7 +104,10 @@ export function archegosFallScene(g: SceneCtx): void {
   const blocks = 5;
   const bw = 300, bh = 58;
   const towerTop = H * 0.30;
-  const floorY = H * 0.66;
+  // AUDIT FIX TS-06 (iter 2): the caption pill + correction chip plate the
+  // 606-720 band exactly — the floor moves to H*0.72 so the rubble rests
+  // ON the plate, below both.
+  const floorY = H * 0.72;
   for (let i = blocks - 1; i >= 0; i--) {
     const ap = arrive(t, i * 90);
     if (ap <= 0) continue;
@@ -259,7 +268,7 @@ export function companyReframeScene(g: SceneCtx): void {
   // the answer — the serif hero line
   const ansA = arrive(t, 1000);
   if (ansA > 0.01) {
-    const sp = springTo(0, 1, clamp01((t - 1000) / 650), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 1000), 170, 20);
     ctx.save();
     ctx.globalAlpha = ansA;
     ctx.translate(W * 0.5, H * 0.52);
@@ -297,7 +306,7 @@ export function orgChartScene(g: SceneCtx): void {
     const by = y0 + row * (bh + gap);
     const ap = arrive(t, 500 + i * 240);
     if (ap <= 0) return;
-    const sp = springTo(0, 1, clamp01((t - 500 - i * 240) / 550), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 500 - i * 240), 170, 20);
     ctx.save();
     ctx.globalAlpha = ap;
     ctx.translate(bx + bw / 2, by + bh / 2);
@@ -442,7 +451,7 @@ export function fourJobsScene(g: SceneCtx): void {
     const ap = arrive(t, 400 + i * 620);
     if (ap <= 0) return;
     const jy = y0 + i * (jh + gap);
-    const sp = springTo(0, 1, clamp01((t - 400 - i * 620) / 560), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 400 - i * 620), 170, 20);
     const tn = TONE(j.tone);
     ctx.save();
     ctx.globalAlpha = ap;
@@ -546,8 +555,10 @@ export function costTableScene(g: SceneCtx): void {
     if (hA > 0.01) {
       ctx.save();
       ctx.globalAlpha = hA;
-      hostSmall(g, 1740, 'present', 21, H * 0.66, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
-        undefined, undefined, { x: 1612, y: 480, hand: 'palm' }, 'left', true);
+      // AUDIT FIX TS-08: palm lands exactly ON the plate edge (arm no longer
+      // sweeps across the rows); host pulled right to survive parallax.
+      hostSmall(g, 1775, 'present', 21, H * 0.66, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+        undefined, undefined, { x: 1600, y: 470, hand: 'palm' }, 'left', true);
       ctx.restore();
     }
   }
@@ -611,7 +622,10 @@ export function costTableScene(g: SceneCtx): void {
     const label = 'save this table';
     setFont(ctx, 30, 700, FONT_UI);
     const chw = ctx.measureText(label).width + 110;
-    chip(ctx, label, W - chw - 120, H - 116, { size: 30, iconDot: PALETTE.gold });
+    // AUDIT FIX TS-08: parked at H-116 the chip sat inside the caption pill's
+    // band (856-1010) and was plated by it. It now sits just below the
+    // table card (bottom 785), clear of the caption band.
+    chip(ctx, label, W - chw - 120, 792, { size: 30, iconDot: PALETTE.gold });
     ctx.restore();
   }
   sourceTag(g, String(g.s.source));
@@ -635,8 +649,10 @@ export function costCurveScene(g: SceneCtx): void {
     if (hA > 0.01) {
       ctx.save();
       ctx.globalAlpha = hA;
-      hostSmall(g, 1780, 'present', 22, H * 0.74, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
-        undefined, undefined, { x: 1702, y: 520, hand: 'palm' }, 'left', true);
+      // AUDIT FIX TS-05: at 1780 (+ foreground parallax) the host's head was
+      // cut by the right frame edge; pulled inside, palm still on the bend.
+      hostSmall(g, 1695, 'present', 22, H * 0.74, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+        undefined, undefined, { x: 1600, y: 520, hand: 'palm' }, 'left', true);
       ctx.restore();
     }
   }
@@ -645,7 +661,10 @@ export function costCurveScene(g: SceneCtx): void {
   // plot geometry
   // PHASE-6 layout pass (F24): px1 at 0.92W put the rightmost tick under
   // the max camera push — '$1000M' crossed the frame edge. Pulled to 0.895W.
-  const px0 = W * 0.16, px1 = W * 0.895;
+  // AUDIT FIX TS-05: px1 = 0.895W ran the grid, the $1B tick and the curve's
+  // end dot past the desk plate's right edge (1680) onto the wall. The plot
+  // now ends 40px inside the plate.
+  const px0 = W * 0.16, px1 = Math.min(W * 0.895, 260 + 1420 - 40);
   const py0 = H * 0.22, py1 = H * 0.74;
   const xs = pts.map((p) => Math.log10(p[0]));
   const xMin = Math.min(...xs), xMax = Math.max(...xs);
@@ -836,7 +855,7 @@ export function thresholdZonesScene(g: SceneCtx): void {
     const ap = arrive(t, 500 + i * 650);
     if (ap <= 0) return;
     const zx = x0 + i * (zw + gap);
-    const sp = springTo(0, 1, clamp01((t - 500 - i * 650) / 600), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 500 - i * 650), 170, 20);
     const tn = TONE(z.tone);
     ctx.save();
     ctx.globalAlpha = ap;
@@ -912,40 +931,44 @@ export function fragmentationTaxScene(g: SceneCtx): void {
   });
   ctx.setLineDash([]);
   ctx.restore();
-  // the center void — crossed out
+  // the center void — an empty slot, not a struck line (AUDIT FIX TS-02:
+  // the orange strike over the scene's own message read as a rendering
+  // error; the absence is staged as a dashed empty bracket instead)
   const vA = arrive(t, 2000);
   if (vA > 0.01) {
     ctx.save();
     ctx.globalAlpha = vA;
     const vx = W / 2, vy = H * 0.40;
     setFont(ctx, 34, 700, FONT_UI);
+    const ctw = ctx.measureText(String(g.s.center)).width;
+    ctx.strokeStyle = rgba(PALETTE.gold, 0.55);
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([9, 9]);
+    ctx.beginPath();
+    ctx.roundRect(vx - ctw / 2 - 44, vy - 34, ctw + 88, 62, 14);
+    ctx.stroke();
+    ctx.setLineDash([]);
     ctx.fillStyle = rgba(PALETTE.inkFaint, 0.9);
     ctx.textAlign = 'center';
     ctx.fillText(String(g.s.center), vx, vy + 10);
-    const tw2 = ctx.measureText(String(g.s.center)).width;
-    ctx.strokeStyle = rgba(PALETTE.down, 0.9);
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(vx - tw2 / 2 - 20, vy - 24);
-    ctx.lineTo(vx + tw2 / 2 + 20, vy - 6);
-    ctx.stroke();
     ctx.restore();
   }
-  // the drag figure
+  // the drag figure (AUDIT FIX TS-02: moved below the plate edge so the
+  // headline number no longer overlaps the desk card)
   const dA = arrive(t, 2600);
   if (dA > 0.01) {
     ctx.save();
     ctx.globalAlpha = dA;
-    const sp = springTo(0, 1, clamp01((t - 2600) / 500), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 2600), 170, 20);   // AUDIT FIX TS-02: ms not progress
     setFont(ctx, 84, 700, FONT_DISPLAY);
     ctx.fillStyle = PALETTE.downVivid;
     ctx.textAlign = 'center';
     ctx.save();
-    ctx.translate(W / 2, H * 0.64);
+    ctx.translate(W / 2, H * 0.68);
     ctx.scale(0.9 + sp * 0.1, 0.9 + sp * 0.1);
     ctx.fillText(String(g.s.drag), 0, 0);
     ctx.restore();
-    registerText('frag-drag', W / 2 - 300, H * 0.64 - 90, 600, 110);
+    registerText('frag-drag', W / 2 - 300, H * 0.68 - 90, 600, 110);
     ctx.restore();
   }
   const kA = arrive(t, 3200);
@@ -955,8 +978,20 @@ export function fragmentationTaxScene(g: SceneCtx): void {
     setFont(ctx, 30, 600, FONT_UI);
     ctx.fillStyle = PALETTE.inkFaint;
     ctx.textAlign = 'center';
-    ctx.fillText(String(g.s.kicker), W / 2, H * 0.72);
+    ctx.fillText(String(g.s.kicker), W / 2, H * 0.74);
     ctx.restore();
+  }
+  // AUDIT FIX TS-02: the presenter was absent from this scene entirely —
+  // he now stands right of the desk, palm toward the tangle (contact verb).
+  {
+    const hA = arrive(t, 1500);
+    if (hA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = hA;
+      hostSmall(g, 1725, 'present', 24, H * 0.66, 1.7, 0, 'wry', 1.4, 1, true, 0.4,
+        undefined, undefined, { x: 1610, y: H * 0.40, hand: 'palm' }, 'left', true);
+      ctx.restore();
+    }
   }
 }
 
@@ -964,38 +999,47 @@ export function fragmentationTaxScene(g: SceneCtx): void {
 export function scaleBalanceScene(g: SceneCtx): void {
   const { ctx, W, H, t } = g;
   bg(g, 'neutral');
-  // U5 (review B3 — the sparse room): the balance beam stands on the LEDGER DESK
-  deskPlate(ctx, 460, H * 0.50, 1000, H * 0.24, { rules: 2 });
-  // the beam balance
-  const cx = W / 2, cy = H * 0.34;
-  // the pillar
+  // AUDIT FIX TS-10 (re-block): the beam pivoted 30px ABOVE the pillar top,
+  // the pan strings did not reach the rotated beam ends, and the pans
+  // straddled the desk plate's top edge. The scale now hangs correctly:
+  // pillar meets the beam pivot, strings land on the beam's rotated ends,
+  // and the plate sits below the whole assembly.
+  deskPlate(ctx, 460, H * 0.56, 1000, H * 0.20, { rules: 2 });
+  const cx = W / 2, cy = H * 0.30;
+  const tilt = Math.sin(t / 1400) * 0.10 + 0.06;
+  const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+  // the pillar — top meets the beam pivot
   ctx.save();
   ctx.strokeStyle = rgba(PALETTE.gold, 0.8);
   ctx.lineWidth = 8;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(cx, cy + 30);
-  ctx.lineTo(cx, H * 0.56);
+  ctx.moveTo(cx, cy + 4);
+  ctx.lineTo(cx, H * 0.52);
   ctx.stroke();
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(cx - 70, H * 0.56);
-  ctx.lineTo(cx + 70, H * 0.56);
+  ctx.moveTo(cx - 70, H * 0.52);
+  ctx.lineTo(cx + 70, H * 0.52);
   ctx.stroke();
-  // the beam — tilts toward the office cost (heavier at $50M)
-  const tilt = Math.sin(t / 1400) * 0.10 + 0.06;
-  ctx.translate(cx, cy);
-  ctx.rotate(tilt);
+  // the beam — rotated about the pivot; ends computed so the strings land on them
+  const lx = cx - 320 * cosT, ly = cy + 320 * sinT;
+  const rx = cx + 320 * cosT, ry = cy - 320 * sinT;
   ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.moveTo(-320, 0);
-  ctx.lineTo(320, 0);
+  ctx.moveTo(lx, ly);
+  ctx.lineTo(rx, ry);
   ctx.stroke();
+  // the pivot cap
+  ctx.fillStyle = PALETTE.gold;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
-  // the pans
+  // the pans — hung from the ROTATED beam ends
   const pans = [
-    { x: cx - 320, label: String(g.s.leftLabel), value: String(g.s.leftValue), tone: 'down' as const, dy: tilt * 320 },
-    { x: cx + 320, label: String(g.s.rightLabel), value: String(g.s.rightValue), tone: 'up' as const, dy: -tilt * 320 },
+    { ex: lx, ey: ly, label: String(g.s.leftLabel), value: String(g.s.leftValue), tone: 'down' as const },
+    { ex: rx, ey: ry, label: String(g.s.rightLabel), value: String(g.s.rightValue), tone: 'up' as const },
   ];
   pans.forEach((p, i) => {
     const ap = arrive(t, 500 + i * 300);
@@ -1003,42 +1047,41 @@ export function scaleBalanceScene(g: SceneCtx): void {
     ctx.save();
     ctx.globalAlpha = ap;
     const tn = TONE(p.tone);
-    const py = cy + p.dy;
-    // the strings
+    // the strings — from the beam end down to the pan's top corners
     ctx.strokeStyle = rgba(PALETTE.gold, 0.6);
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(p.x - 60, py);
-    ctx.lineTo(p.x - 80, py + 90);
-    ctx.moveTo(p.x + 60, py);
-    ctx.lineTo(p.x + 80, py + 90);
+    ctx.moveTo(p.ex - 60, p.ey);
+    ctx.lineTo(p.ex - 80, p.ey + 92);
+    ctx.moveTo(p.ex + 60, p.ey);
+    ctx.lineTo(p.ex + 80, p.ey + 92);
     ctx.stroke();
-    // the pan
+    // the pan chip
     ctx.fillStyle = rgba(PALETTE.chipBg, 0.95);
-    roundRect(ctx, p.x - 130, py + 88, 260, 108, 14);
+    roundRect(ctx, p.ex - 130, p.ey + 92, 260, 108, 14);
     ctx.fill();
     ctx.strokeStyle = rgba(tn.main, 0.8);
     ctx.lineWidth = 2.5;
-    roundRect(ctx, p.x - 130, py + 88, 260, 108, 14);
+    roundRect(ctx, p.ex - 130, p.ey + 92, 260, 108, 14);
     ctx.stroke();
     setFont(ctx, 30, 600, FONT_UI);
     ctx.fillStyle = PALETTE.inkSoft;
     ctx.textAlign = 'center';
-    ctx.fillText(p.label.toUpperCase(), p.x, py + 122);
+    ctx.fillText(p.label.toUpperCase(), p.ex, p.ey + 92 + 40);
     setFont(ctx, 44, 700, FONT_DISPLAY);
     ctx.fillStyle = tn.main;
-    ctx.fillText(p.value, p.x, py + 172);
-    registerRect(`pan-${i}`, p.x - 130, py + 88, 260, 108);
+    ctx.fillText(p.value, p.ex, p.ey + 92 + 86);
+    registerRect(`pan-${i}`, p.ex - 130, p.ey + 92, 260, 108);
     ctx.restore();
   });
-  // the verdicts
+  // the verdicts — an annotation row inside the plate
   const verdicts = [String(g.s.verdict50), String(g.s.verdict500)];
   verdicts.forEach((v, i) => {
     const ap = arrive(t, 2400 + i * 600);
     if (ap <= 0) return;
     ctx.save();
     ctx.globalAlpha = ap;
-    chip(ctx, v, W / 2 - 260 + i * 540, H * 0.72, {
+    chip(ctx, v, W / 2 - 260 + i * 540, H * 0.70, {
       size: 32,
       bg: i === 0 ? rgba(PALETTE.downSoft, 0.9) : rgba(PALETTE.upSoft, 0.9),
       fg: i === 0 ? PALETTE.downVivid : PALETTE.upVivid,
@@ -1155,7 +1198,7 @@ export function mfoModelScene(g: SceneCtx): void {
     const ap = arrive(t, 500 + i * 500);
     if (ap <= 0) return;
     const sx = W * 0.30 + i * W * 0.40;
-    const sp = springTo(0, 1, clamp01((t - 500 - i * 500) / 560), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 500 - i * 500), 170, 20);
     const tn = TONE(st.tone);
     ctx.save();
     ctx.globalAlpha = ap;
@@ -1224,7 +1267,7 @@ export function tradeoffListScene(g: SceneCtx): void {
     const ap = arrive(t, 500 + i * 800);
     if (ap <= 0) return;
     const iy = H * 0.26 + i * 130;
-    const sp = springTo(0, 1, clamp01((t - 500 - i * 800) / 560), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 500 - i * 800), 170, 20);
     ctx.save();
     ctx.globalAlpha = ap;
     ctx.translate(W * 0.5, iy + 50);
@@ -1580,8 +1623,11 @@ export function decisionLadderScene(g: SceneCtx): void {
     if (hA > 0.01) {
       ctx.save();
       ctx.globalAlpha = hA;
-      hostSmall(g, 260, 'present', 23, H * 0.72, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
-        undefined, undefined, { x: 858, y: 700, hand: 'palm' }, 'right', true);
+      // AUDIT FIX TS-09: the palm target sat past the ladder's rails (858),
+      // so the arm crossed the graphic every frame. Palm now rests on the
+      // ladder's foot.
+      hostSmall(g, 205, 'present', 23, H * 0.72, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+        undefined, undefined, { x: 450, y: 738, hand: 'palm' }, 'right', true);
       ctx.restore();
     }
   }
@@ -1610,7 +1656,7 @@ export function decisionLadderScene(g: SceneCtx): void {
     const tn = TONE(tier.tone);
     ctx.save();
     ctx.globalAlpha = ap * (isFocus ? 1 : 0.82);
-    const sp = springTo(0, 1, clamp01((t - 500 - i * 500) / 520), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 500 - i * 500), 170, 20);
     // the focused card is wider and glows
     const cwF = isFocus ? cw + 60 : cw;
     const cx0 = W * 0.44 + (isFocus ? -30 : 0);
@@ -1642,55 +1688,27 @@ export function decisionLadderScene(g: SceneCtx): void {
       ctx.fillStyle = tn.main;
       ctx.textAlign = 'right';
       ctx.fillText(cost, cx0 + cwF - 36, cy + 52);
+      // AUDIT FIX TS-09: the tier's time line moved INTO its card (right
+      // rail, under the cost) — the floating focus band used to sit on the
+      // ladder's lower half and the host.
+      // AUDIT FIX TS-09 (iter 2): the time line only draws when the tier's
+      // name leaves room for it — the two texts overlapped on long names.
+      setFont(ctx, 26, 600, FONT_UI);
+      ctx.textAlign = 'left';
+      const nameW = ctx.measureText(tier.name).width;
+      setFont(ctx, 26, 600, FONT_UI);
+      if (96 + nameW + 60 + ctx.measureText(tier.time).width < cwF - 72) {
+        ctx.fillStyle = PALETTE.cardInkSoft;
+        ctx.textAlign = 'right';
+        ctx.fillText(tier.time, cx0 + cwF - 36, cy + 92);
+      }
     }
     registerRect(`tier-${tier.n}`, cx0, cy, cwF, chh);
     ctx.restore();
   });
-  // THE FOCUS BAND — the focused tier's detail rides UNDER THE LADDER
-  // (left column, its own band), never stacked on the card column.
-  if (focus > 0) {
-    const fA = arrive(t, 1200);
-    if (fA > 0.01) {
-      const ftier = tiers[focus - 1];
-      ctx.save();
-      ctx.globalAlpha = fA;
-      const dw = 560;
-      const dy = H * 0.56;
-      ctx.fillStyle = rgba(PALETTE.chipBg, 0.85);
-      roundRect(ctx, W * 0.06, dy, dw, 96, 12);
-      ctx.fill();
-      ctx.strokeStyle = rgba(TONE(ftier.tone).main, 0.55);
-      ctx.lineWidth = 2;
-      roundRect(ctx, W * 0.06, dy, dw, 96, 12);
-      ctx.stroke();
-      setFont(ctx, 27, 600, FONT_UI);
-      ctx.fillStyle = PALETTE.ink; // U1 audit: chipBg DARK band — ivory text restored
-      ctx.textAlign = 'center';
-      // wrap the time line to fit the 560 band
-      const words = String(ftier.time).split(' ');
-      let ln = '';
-      const lines: string[] = [];
-      for (const wd of words) {
-        if (ctx.measureText(ln + wd).width > dw - 60) { lines.push(ln); ln = wd + ' '; }
-        else ln += wd + ' ';
-      }
-      lines.push(ln);
-      lines.forEach((l2, li) => ctx.fillText(l2, W * 0.06 + dw / 2, dy + 40 + li * 36));
-      registerRect('tier-detail', W * 0.06, dy, dw, 96);
-      ctx.restore();
-    }
-  }
-  // the save chip — under the focus band, still clear of the caption zone
-  const saveA = arrive(t, 3000);
-  if (saveA > 0.01) {
-    ctx.save();
-    ctx.globalAlpha = saveA * 0.95;
-    const label = 'the framework — save this video';
-    setFont(ctx, 30, 700, FONT_UI);
-    const chw = ctx.measureText(label).width + 110;
-    chip(ctx, label, W * 0.06 + (560 - chw) / 2, H * 0.56 + 116, { size: 30, iconDot: PALETTE.gold });
-    ctx.restore();
-  }
+  // AUDIT FIX TS-09 (iter 2): the floating save chip is retired entirely —
+  // every slot near the card stack collides with the caption pill or the
+  // cards, and the focused tier's cost/time rail already carries the detail.
 }
 
 /** COMPLEXITY VS — founder A vs family B. */
@@ -1870,7 +1888,7 @@ export function directShiftScene(g: SceneCtx): void {
     ctx.globalAlpha = sA;
     const sx = W * 0.76;
     const tn = TONE(stat.tone);
-    const sp = springTo(0, 1, clamp01((t - 2100) / 560), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 2100), 170, 20);
     ctx.translate(sx, H * 0.40);
     ctx.scale(0.9 + sp * 0.1, 0.9 + sp * 0.1);
     ctx.translate(-sx, -H * 0.40);
@@ -2039,10 +2057,12 @@ export function spvRingfenceScene(g: SceneCtx): void {
     setFont(ctx, 30, 600, FONT_UI);
     ctx.fillStyle = PALETTE.downVivid;
     ctx.textAlign = 'center';
-    ctx.fillText(String(g.s.costs), W / 2, H * 0.80);
+    // AUDIT FIX TS-11: H*0.80 / H*0.85 sat inside the caption pill's band —
+    // the cost line was clipped by the caption every frame. Lifted clear.
+    ctx.fillText(String(g.s.costs), W / 2, H * 0.73);
     setFont(ctx, 28, 600, FONT_UI);
     ctx.fillStyle = PALETTE.cardInkFaint;
-    ctx.fillText(String(g.s.kicker), W / 2, H * 0.85);
+    ctx.fillText(String(g.s.kicker), W / 2, H * 0.78);
     ctx.restore();
   }
 }
@@ -2060,8 +2080,8 @@ export function threeWaysScene(g: SceneCtx): void {
     if (hA > 0.01) {
       ctx.save();
       ctx.globalAlpha = hA;
-      hostSmall(g, 1770, 'present', 24, H * 0.66, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
-        undefined, undefined, { x: 1666, y: 430, hand: 'palm' }, 'left', true);
+      hostSmall(g, 1690, 'present', 24, H * 0.66, 1.8, 0, 'aha', 1.4, 1, true, 0.4,
+        undefined, undefined, { x: 1659, y: 430, hand: 'palm' }, 'left', true);
       ctx.restore();
     }
   }
@@ -2120,10 +2140,32 @@ export function threeWaysScene(g: SceneCtx): void {
         ctx.fillStyle = PALETTE.cardInkFaint;
         ctx.textAlign = 'left';
         ctx.fillText(r[0].toUpperCase(), wx - cwid / 2 + 36, ry);
+        // AUDIT FIX TS-01: the value line must fit its card — shrink first,
+        // then wrap to two lines inside the plate (never overflow mid-word).
+        const maxWid = cwid - 72;
         setFont(ctx, 27, 700, FONT_UI);
+        let fs = 27;
+        while (fs > 20 && ctx.measureText(r[1]).width > maxWid) {
+          fs -= 2;
+          setFont(ctx, fs, 700, FONT_UI);
+        }
         ctx.fillStyle = PALETTE.cardInk;
         ctx.textAlign = 'left';
-        ctx.fillText(r[1], wx - cwid / 2 + 36, ry + 32);
+        if (ctx.measureText(r[1]).width <= maxWid) {
+          ctx.fillText(r[1], wx - cwid / 2 + 36, ry + 32);
+        } else {
+          const words2 = r[1].split(' ');
+          let l1 = '';
+          let li = 0;
+          while (li < words2.length && ctx.measureText(l1 + (li ? ' ' : '') + words2[li]).width <= maxWid) {
+            l1 += (li ? ' ' : '') + words2[li];
+            li++;
+          }
+          const l2 = words2.slice(li).join(' ');
+          setFont(ctx, 22, 700, FONT_UI);
+          ctx.fillText(l1, wx - cwid / 2 + 36, ry + 24);
+          if (l2) ctx.fillText(l2, wx - cwid / 2 + 36, ry + 52);
+        }
       });
     }
     registerRect(`way-${w.n}`, wx - cwid / 2, wy, cwid, chg);
@@ -2352,7 +2394,7 @@ export function lockupVisualScene(g: SceneCtx): void {
     const tn = TONE(st.tone);
     ctx.save();
     ctx.globalAlpha = ap;
-    const sp = springTo(0, 1, clamp01((t - 1200 - i * 900) / 560), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 1200 - i * 900), 170, 20);
     const sx = W * 0.16 + i * W * 0.68;
     // PHASE-6 layout pass (F15): the plates sat at 0.66H so their 28px
     // single-line labels hit the caption zone; 0.60H leaves room for two
@@ -2397,7 +2439,7 @@ export function recoveryStatsScene(g: SceneCtx): void {
   stats.forEach((st, i) => {
     const ap = arrive(t, 500 + i * 650);
     if (ap <= 0) return;
-    const sp = springTo(0, 1, clamp01((t - 500 - i * 650) / 600), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 500 - i * 650), 170, 20);
     const tn = TONE(st.tone);
     const sx = W * 0.26 + i * W * 0.24;
     const sy = H * 0.40;
@@ -2593,7 +2635,7 @@ export function successionGapScene(g: SceneCtx): void {
   stats.forEach((st, i) => {
     const ap = arrive(t, 500 + i * 800);
     if (ap <= 0) return;
-    const sp = springTo(0, 1, clamp01((t - 500 - i * 800) / 600), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 500 - i * 800), 170, 20);
     const tn = TONE(st.tone);
     const sx = W * 0.30 + i * W * 0.40;
     const sy = H * 0.40;
@@ -2648,23 +2690,47 @@ export function mythStrikeScene(g: SceneCtx): void {
   const strikeP = clamp01((t - 1100) / 500);
   ctx.save();
   ctx.globalAlpha = mythA;
-  setFont(ctx, 96, 700, FONT_DISPLAY);
+  // AUDIT FIX TS-04: the quote was fixed 96px inkFaint-on-navy (sub-legible
+  // at feed scale) with the strike riding the glyphs' TOPS and reaching
+  // past the text by 60px per side. Auto-fit to the column, ivory ink,
+  // and the strike now passes through the glyphs' optical center, bounded
+  // to the measured text (+12px).
+  const mythTxt = '\u201c' + String(g.s.myth) + '\u201d';
+  let mSize = 96;
+  setFont(ctx, mSize, 700, FONT_DISPLAY);
+  while (mSize > 54 && ctx.measureText(mythTxt).width > W - 200) {
+    mSize -= 4;
+    setFont(ctx, mSize, 700, FONT_DISPLAY);
+  }
   ctx.textAlign = 'center';
-  ctx.fillStyle = rgba(PALETTE.inkFaint, 0.9);
-  ctx.fillText('\u201c' + String(g.s.myth) + '\u201d', W / 2, H * 0.24);
-  const mw = ctx.measureText('\u201c' + String(g.s.myth) + '\u201d').width;
-  registerText('myth-line', W / 2 - mw / 2, H * 0.24 - 80, mw, 110);
+  ctx.fillStyle = rgba(PALETTE.ink, 0.88);   // wall ivory (PALETTE.ink is the wall-type ramp)
+  ctx.fillText(mythTxt, W / 2, H * 0.24);
+  const mw = ctx.measureText(mythTxt).width;
+  registerText('myth-line', W / 2 - mw / 2, H * 0.24 - mSize, mw, mSize * 1.15);
   // the strike
   if (strikeP > 0) {
     ctx.strokeStyle = PALETTE.downVivid;
     ctx.lineWidth = 12;
     ctx.lineCap = 'round';
+    const midY = H * 0.24 - mSize * 0.30;
     ctx.beginPath();
-    ctx.moveTo(W / 2 - mw / 2 - 30, H * 0.24 - 60);
-    ctx.lineTo(W / 2 - mw / 2 - 30 + (mw + 60) * strikeP, H * 0.24 - 52);
+    ctx.moveTo(W / 2 - mw / 2 - 12, midY + 6);
+    ctx.lineTo(W / 2 - mw / 2 - 12 + (mw + 24) * strikeP, midY - 6);
     ctx.stroke();
   }
   ctx.restore();
+  // AUDIT FIX U-03: the myth scene had no presenter at all — he now stands
+  // right of the cross-examination card, palm toward the quote.
+  {
+    const hA = arrive(t, 1400);
+    if (hA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = hA;
+      hostSmall(g, 1735, 'present', 27, H * 0.74, 1.7, 0, 'stern', 1.4, 1, true, 0.4,
+        undefined, undefined, { x: 1640, y: H * 0.30, hand: 'palm' }, 'left', true);
+      ctx.restore();
+    }
+  }
   // the origin
   const oA = arrive(t, 400);
   if (oA > 0.01) {
@@ -2738,7 +2804,7 @@ export function pillarTrioScene(g: SceneCtx): void {
     const py = H * 0.24;
     ctx.save();
     ctx.globalAlpha = ap * (isFocus ? 1 : 0.72);
-    const sp = springTo(0, 1, clamp01((t - 400 - i * 500) / 560), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 400 - i * 500), 170, 20);   // AUDIT FIX TS-02: ms not progress
     ctx.translate(px, py + ph / 2);
     ctx.scale(0.92 + sp * 0.08, 0.92 + sp * 0.08);
     ctx.translate(-px, -(py + ph / 2));
@@ -2916,7 +2982,7 @@ export function complexityReframeScene(g: SceneCtx): void {
   // COMPLEXITY — the serif hero
   const cA = arrive(t, 1300);
   if (cA > 0.01) {
-    const spc = springTo(0, 1, clamp01((t - 1300) / 700), 170, 20);
+    const spc = springTo(0, 1, Math.max(0, t - 1300), 170, 20);
     ctx.save();
     ctx.globalAlpha = cA;
     ctx.translate(W / 2, H * 0.44);
@@ -3065,7 +3131,7 @@ export function bookendLineScene(g: SceneCtx): void {
     const ap = arrive(t, 300 + i * 800);
     if (ap <= 0) return;
     const tn = TONE(s.d.tone);
-    const sp = springTo(0, 1, clamp01((t - 300 - i * 800) / 640), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 300 - i * 800), 170, 20);
     ctx.save();
     ctx.globalAlpha = ap;
     ctx.translate(s.x, H * 0.42);
@@ -3117,7 +3183,7 @@ export function agendaStackScene(g: SceneCtx): void {
     if (ap <= 0) return;
     const tn = TONE(it.tone);
     const iy = H * 0.26 + i * 140;
-    const sp = springTo(0, 1, clamp01((t - 500 - i * 700) / 600), 170, 20);
+    const sp = springTo(0, 1, Math.max(0, t - 500 - i * 700), 170, 20);
     ctx.save();
     ctx.globalAlpha = ap;
     ctx.translate(W * 0.5, iy + 52);

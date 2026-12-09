@@ -419,6 +419,11 @@ export function chip(
   ctx.save();
   ctx.globalAlpha = alpha;
   setFont(ctx, size, weight);
+  // AUDIT FIX TS-02 (systemic): chip() sized its pill to the measured text but
+  // drew the glyphs with the CALLER's textAlign — sites that had set 'center'
+  // (headline()) spilled text out of both pill edges ("fvisors", "puntant").
+  // The text is left-aligned inside the pill now, for every call site.
+  ctx.textAlign = 'left';
   const tw = ctx.measureText(text).width;
   const dotW = iconDot ? size * 0.9 + 10 : 0;
   const w = tw + padX * 2 + dotW;
@@ -795,24 +800,11 @@ export function drawRoomRail(
     ctx.moveTo(W * 0.17, fy + 16);
     ctx.lineTo(W * 0.94, fy + 16);
     ctx.stroke();
-    const tags: [number, string, string][] = [
-      [0.17, '$2.0B', PALETTE.up], [0.36, '$0.9M', PALETTE.down],
-      [0.56, '29%', PALETTE.gold], [0.76, '0.6%', PALETTE.up],
-    ];
-    tags.forEach(([fx, label, col]) => {
-      const tx = W * fx;
-      ctx.fillStyle = rgba(col, 0.38);
-      roundRect(ctx, tx, fy - 10, 92, 34, 8);
-      ctx.fill();
-      ctx.strokeStyle = rgba(col, 0.85);
-      ctx.lineWidth = 2.5;
-      roundRect(ctx, tx, fy - 10, 92, 34, 8);
-      ctx.stroke();
-      ctx.fillStyle = rgba(PALETTE.white, 1);
-      setFont(ctx, 26, 700, FONT_UI);
-      ctx.textAlign = 'center';
-      ctx.fillText(label, tx + 46, fy + 15);
-    });
+    // AUDIT FIX TS-07: the ticker's value tags ($2.0B / $0.9M / 29% / 0.6%)
+    // floated over the cold-open and host frames with no label of what they
+    // were — leftover-HUD clutter on the film's most expensive frames. The
+    // brass tape (the room's identity) stays; the numbers live in the scenes
+    // that explain them.
     ctx.fillStyle = rgba(PALETTE.up, 0.55);
     ctx.beginPath();
     ctx.arc(W * 0.905, fy + 16, 6, 0, Math.PI * 2);

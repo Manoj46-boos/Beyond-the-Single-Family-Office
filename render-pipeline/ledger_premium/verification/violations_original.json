@@ -1,0 +1,17 @@
+{
+ "presenter: leaves the safe area": {
+  "count": 25,
+  "example": "presenter: leaves the safe area (2006,428,2166,816)",
+  "first_t": 46.0
+ },
+ "text:TWO DIFFERENT REAL: leaves its container punch": {
+  "count": 1,
+  "example": "text:TWO DIFFERENT REAL: leaves its container punch by 2/-14 px",
+  "first_t": 47.0
+ },
+ "text:A SET OF FUNCTIONS: leaves its container punch": {
+  "count": 1,
+  "example": "text:A SET OF FUNCTIONS: leaves its container punch by 4/-14 px",
+  "first_t": 757.0
+ }
+}

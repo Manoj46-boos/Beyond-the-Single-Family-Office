@@ -163,7 +163,26 @@ export function drawCaptions(
       }
       if (best > 0) {
         rows = [winWords.slice(0, best), winWords.slice(best)];
-      } else {
+      } else if (winWords.length >= 6) {
+        // AUDIT FIX TS-14: no clause punctuation in the window — break at the
+        // WORD boundary nearest the width midpoint, both rows keeping >= 2
+        // words, so the greedy fallback can never strand a one-word orphan
+        // (the "average annual operating costs / by" case).
+        let bb = -1;
+        let bs = Infinity;
+        for (let b = 2; b <= winWords.length - 2; b++) {
+          const w1 = measure(winWords.slice(0, b));
+          const w2 = total - w1 - spaceW;
+          if (w1 + ellW <= maxW && w2 + trlW <= maxW) {
+            const score = Math.abs(w1 - total / 2);
+            if (score < bs) { bs = score; bb = b; }
+          }
+        }
+        if (bb > 0) {
+          rows = [winWords.slice(0, bb), winWords.slice(bb)];
+        }
+      }
+      if (!rows.length) {
         // width fallback (the v2 greedy break, now with a graceful tail drop)
         const r0: CaptionWord[] = [];
         const r1: CaptionWord[] = [];

@@ -3158,7 +3158,10 @@ export function drawStickmanV2(
   // one step bigger inside the same egg silhouette; the screen-space
   // feature floors keep the feed safe and the head stays in the playbook's
   // 4.5-5.2-head caricature band (the drawn stack is ~4.7 heads now).
-  const HEAD_SHRINK = 0.78;
+  // AUDIT FIX TS-13: the head read ~40% of figure height at host scale
+  // (the panel's bobblehead note). 0.78 -> 0.72 pulls the skull in ~8%
+  // without touching the feature layout.
+  const HEAD_SHRINK = 0.72;
   ctx.scale(faceS * HEAD_SHRINK * (1 - 0.12 * yawMag) * (1 + jawOpen * 0.04), faceS * HEAD_SHRINK * (1 - jawOpen * 0.04));
   // Panel round 2: the head outline yaws ±14° about the neck; the FACE
   // rotates an additional fraction of the same term about the head's own

@@ -1564,13 +1564,20 @@ export function endScreenScene(g: SceneCtx): void {
       ctx.beginPath();
       ctx.arc(bx + 48, avY, 26, 0, Math.PI * 2);
       ctx.stroke();
+      // AUDIT FIX TS-12: the avatar drew the film-1 K letterform although the
+      // brand system replaced the K with the notary seal everywhere. The
+      // avatar now carries the same double-ring seal + folio monogram.
       ctx.strokeStyle = PALETTE.gold;
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 3.5;
       ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(bx + 48, avY, 15, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(bx + 48, avY, 9.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(bx + 48 - 9, avY - 12); ctx.lineTo(bx + 48 - 9, avY + 11);
-      ctx.moveTo(bx + 48 - 9, avY); ctx.lineTo(bx + 48 + 4, avY - 12);
-      ctx.moveTo(bx + 48 - 9, avY); ctx.lineTo(bx + 48 + 4, avY + 10);
+      ctx.moveTo(bx + 48 - 4, avY - 7); ctx.lineTo(bx + 48 - 4, avY + 7);
+      ctx.moveTo(bx + 48 - 4, avY - 7); ctx.lineTo(bx + 48 + 6, avY - 7);
+      ctx.moveTo(bx + 48 - 4, avY);     ctx.lineTo(bx + 48 + 4, avY);
       ctx.stroke();
       // the label + the bell affordance
       setFont(ctx, 34, 700, FONT_UI);

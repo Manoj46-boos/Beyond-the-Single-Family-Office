@@ -943,7 +943,8 @@ export function hostSceneV2(g: SceneCtx): void {
     'Markets near record highs — and a country that feels like it’s\nfalling behind. Both are true.'));
 
   // kicker chip
-  const kick = (g.s.kicker as string) ?? 'THE DATA DESK · THE K-SHAPED ECONOMY';
+  // AUDIT FIX TS-03: the fallback named film 1 — this film's own desk line
+  const kick = (g.s.kicker as string) ?? 'THE PRIVATE LEDGER · THE DATA DESK';
   setFont(ctx, 34, 600); // v9 (D-07): floor
   const kw = ctx.measureText(kick).width;
   registerRect('hostV2:kicker', hx2, 168, kw + 48, 52);
@@ -1021,10 +1022,17 @@ export function hostSceneV2(g: SceneCtx): void {
     // right frame edge, clipped mid-word, no wrap. Each explicit line now
     // WRAPS to the text column (the same wrapText the cards use); the
     // yield-to-K-fig-panel budget applies to the wrapped lines.
-    const colW = W - 96 - hx2;
+    // AUDIT FIX TS-03 (iter 2): the sub column ran to W-96 and its last word
+    // still crossed the right frame edge mid-word ("...twenty, fift"). The
+    // column now keeps a 260px right margin inside the frame.
+    const colW = W - hx2 - 260;
     const subLines = sub.split('\n').flatMap((ln) => wrapText(ctx, ln, colW, 34, 400));
-    const maxSub = Math.max(1, Math.floor((596 - (hairY + 72)) / 44));
-    subLines.slice(0, Math.max(1, maxSub)).forEach((ln, i) => ctx.fillText(ln, hx2, hairY + 72 + i * 44));
+    // AUDIT FIX TS-03: the sub-copy budget floor was Math.max(1, ...) — a
+    // 3-line headline left room for ZERO lines and the clamp still drew one,
+    // plating it behind the K-fig panel below. Zero room now means zero lines.
+    const roomSub = Math.floor((596 - (hairY + 72)) / 44);
+    const maxSub = Math.max(0, roomSub);
+    subLines.slice(0, maxSub).forEach((ln, i) => ctx.fillText(ln, hx2, hairY + 72 + i * 44));
     ctx.restore();
   }
 

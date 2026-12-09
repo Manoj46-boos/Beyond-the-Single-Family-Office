@@ -1,0 +1,293 @@
+"""Premium renderer: the repo's timeline + upgraded scenes + camera emphasis + post effects.
+
+    python -m ledger_premium.render_up [--from S] [--to S] [--workers N] --out DIR --name FILE
+
+Camera emphasis: within any scene run, every element reveal gets a ~4 s
+punch-in that centres the element (cam_scale 1.14), eases in over 0.5 s and
+releases over 0.6 s — the frame keeps changing even when the drawing is
+static. Runs whose scenes already fill the board (statement, myth, prompt,
+end, presenter) are excluded.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+import wave
+from bisect import bisect_right
+from concurrent.futures import ProcessPoolExecutor
+
+_PKG = os.environ.get('LEDGER_PKG')
+if _PKG and _PKG not in sys.path:
+    sys.path.insert(0, _PKG)
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from ledger import render as R
+from ledger import timeline as T
+from ledger.scenes import FPS, GROUND, Scene
+from ledger.style import Canvas, H, PAL, W, background, clamp01, ease_in_out, ease_out_cubic, font, text_width, wrap
+
+from . import scenes_fix  # noqa: F401  (applies the scene patches on import)
+from .scenes_fix import plan_for_fixed
+from .upgrades import apply_grain, grain_plate, light_sweep, entry_wipe
+
+CAM_EMPHASIS_EXCLUDE = {'bigText', 'host', 'mythStrike', 'commentPrompt', 'endScreen', 'stampCard'}
+_G: dict = {}
+
+
+def load(pkg: str) -> T.Timeline:
+    if os.environ.get('LEDGER_TTS', '1') != '0':
+        try:
+            import edge_tts  # noqa: F401
+            tl = R.load(pkg)
+        except ImportError:
+            tl = _load_estimated(pkg)
+    else:
+        tl = _load_estimated(pkg)
+    # re-plan every scene with the fixed adapter (duplicate badge numbering)
+    R.plan_for = plan_for_fixed
+    R._G['scenes'] = {}
+    # pre-build every scene once so camera-emphasis windows can read the elements
+    for i, run in enumerate(tl.runs):
+        R._G['scenes'][i] = R.make_scene(run, plan_for_fixed(run), run.chapter['title'])
+    _G['emphasis'] = _build_emphasis(tl)
+    _G['tl'] = tl
+    return tl
+
+
+def _load_estimated(pkg: str) -> T.Timeline:
+    """Offline timeline: the repo's estimated word clock + cues (no network TTS)."""
+    script = json.load(open(os.path.join(pkg, 'film_script.json'), encoding='utf-8'))
+    tl = T.Timeline(script, None, False)
+    cues = []
+    for run in tl.runs:
+        for (_, _, text, words) in run.sentences:
+            for c in tl._chunks(text, words):
+                cues.append((run.start + c[0], run.start + c[1], c[2],
+                             [(run.start + w[0], w[1], w[2]) for w in c[3]]))
+    R._G.update(tl=tl, cues=cues, cue_starts=[c[0] for c in cues], scenes={}, cards={})
+    return tl
+
+
+def _build_emphasis(tl: T.Timeline) -> dict[int, list[tuple[float, float, float, float, float]]]:
+    """per-run list of (t_in, t_out, cx, cy, scale) camera windows."""
+    out: dict[int, list] = {}
+    for i, run in enumerate(tl.runs):
+        if run.kind in CAM_EMPHASIS_EXCLUDE:
+            continue
+        sc = R._G['scenes'].get(i)
+        wins = []
+        for e in getattr(sc, 'els', []):
+            x0, y0, x1, y1 = e['rect']
+            w, h = x1 - x0, y1 - y0
+            if w > 1100 or h > 480 or h < 40:        # board-wide or tiny: skip
+                continue
+            dur = min(4.0, max(2.2, run.dur / max(1, len(sc.els)) - 1.0))
+            wins.append((e['t'] - 0.25, min(e['t'] - 0.25 + dur, run.dur - 1.2),
+                         (x0 + x1) / 2, (y0 + y1) / 2, 1.08))
+        out[i] = wins
+    return out
+
+
+def _cam_for(tl: T.Timeline, t_abs: float) -> tuple[float, float, float]:
+    """(scale, dx, dy) camera override for absolute time t."""
+    i = max(k for k, r in enumerate(tl.runs) if r.start <= t_abs)
+    run = tl.runs[i]
+    t = t_abs - run.start
+    best = None
+    for (t0, t1, cx, cy, s) in _G.get('emphasis', {}).get(i, []):
+        if t0 <= t <= t1:
+            u = clamp01((t - t0) / 0.5)
+            v = clamp01((t1 - t) / 0.6)
+            k = ease_in_out(min(u, v))
+            best = (1.0 + (s - 1.0) * k, cx, cy)
+            break
+    if best is None:
+        return (1.0, 0.0, 0.0)
+    s, cx, _cy = best
+    dx = 960 - cx * s
+    # vertical: NO pan — at s<=1.08 the title band and the presenter's floor both
+    # stay inside the safe area / clear of the caption band (verified by sweep).
+    dy = 0.0
+    # horizontal: pan is clamped so the board AND the presenter (x ~190..410 at
+    # scale 1.3) both stay in frame — a punch-in may drift, never cut anything off.
+    m = 40.0
+    dx = max(770 * s - 920 + m, min(dx, 864 - 824 * s - m))
+    return (s, dx, dy)
+
+
+def frame_up(tl: T.Timeline, t: float, chrome: bool = True) -> Image.Image:
+    """One upgraded 1920x1080 frame at absolute time t."""
+    cv = Canvas(background('neutral'))
+    s, dx, dy = _cam_for(tl, t)
+    card = R.card_at(tl, t)
+    i = max(k for k, r in enumerate(tl.runs) if r.start <= t)
+    t_rel = t - tl.runs[i].start
+    if card is not None:
+        card.draw(cv, t)
+    else:
+        sc = R.scene_at(tl, t)
+        sc._cam_override = (s, dx, dy) if (s, dx, dy) != (1.0, 0.0, 0.0) else None
+        sc.draw(cv, t)
+        sc._cam_override = None
+    if chrome:
+        if card is None:
+            ch = next((c for c in tl.chapters if c['start'] <= t < c['end']), tl.chapters[-1])
+            L = cv.layer()
+            L.text(1848, 60, f"CHAPTER {ch['index'] + 1} / 9  ·  {ch['title']}".upper(),
+                   'ui', 700, 40, 'ink_faint', anchor='rs', claim=False)
+            L.commit()
+        img = cv.rgb() if card is not None else entry_wipe(cv.rgb(), t_rel)
+        img = light_sweep(img, t)
+        _caption(img, t)
+    else:
+        img = light_sweep(cv.rgb(), t)
+    if chrome:
+        ImageDraw.Draw(img).rectangle([0, 0, int(W * min(1.0, t / tl.duration)), 6], fill=PAL['brass'])
+    return img
+
+
+def _caption(img: Image.Image, t: float):
+    """Caption drawn straight onto the composited frame (kept from the repo, word-live highlight)."""
+    cues, starts = R._G['cues'], R._G['cue_starts']
+    k = bisect_right(starts, t) - 1
+    if k < 0 or t >= cues[k][1] + 0.05:
+        return
+    _, _, text, words = cues[k]
+    size, lines = 48, wrap(text, font('ui', 600, 48), R.CAP_W)
+    if len(lines) > 2:
+        size, lines = 44, wrap(text, font('ui', 600, 44), R.CAP_W)
+    f, n = font('ui', 600, size), 0
+    lead = size * 1.2
+    y0 = R.CAP_Y - (len(lines) - 1) * lead / 2
+    d = ImageDraw.Draw(img)
+    for li, ln in enumerate(lines[:3]):
+        parts = ln.split()
+        x = (W - (sum(text_width(p, f) for p in parts) + text_width(' ', f) * (len(parts) - 1))) / 2
+        for p in parts:
+            w = words[n] if n < len(words) else None
+            n += 1
+            live = w is not None and w[0] <= t < w[0] + w[1] + 0.06
+            col = PAL['brass_hi'] if live else PAL['ivory']
+            d.text((x - 1, y0 + li * lead + 3), p, font=f, fill=(10, 14, 22, 110), anchor='ls')
+            d.text((x, y0 + li * lead), p, font=f, fill=(*col, 255), anchor='ls')
+            x += text_width(p, f) + text_width(' ', f)
+
+
+def _grain(img: Image.Image, t: float) -> Image.Image:
+    return apply_grain(img, int(t * FPS))
+
+
+def frame_final(tl: T.Timeline, t: float, chrome: bool = True) -> Image.Image:
+    return _grain(frame_up(tl, t, chrome), t)
+
+
+def _segment(job):
+    ci, t0, t1, path = job
+    tl = _G.get('tl') or load(_G['pkg'])
+    R._G['pkg'] = _G['pkg']
+    f0, f1 = int(round(t0 * FPS)), int(round(t1 * FPS))
+    cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
+           '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
+           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', path]
+    ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    t_start = time.time()
+    for i in range(f0, f1):
+        ff.stdin.write(frame_final(tl, i / FPS).tobytes())
+    ff.stdin.close()
+    rc = ff.wait()
+    taps = sorted(tt for sc in list(R._G['scenes'].values()) + list(R._G['cards'].values())
+                  for tt, m in sc.events if m in ('tap', 'touch') and t0 <= tt < t1)
+    return {'from': round(t0, 2), 'to': round(t1, 2), 'frames': f1 - f0,
+            'render_s': round(time.time() - t_start, 1), 'ffmpeg': rc, 'taps': taps}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--from', dest='t_from', type=float, default=0.0)
+    ap.add_argument('--to', dest='t_to', type=float, default=None)
+    ap.add_argument('--workers', type=int, default=max(1, min(4, os.cpu_count() or 1)))
+    ap.add_argument('--out', default='out')
+    ap.add_argument('--name', default='the-private-ledger-premium')
+    ap.add_argument('--thumb-run', type=int, default=0)
+    a = ap.parse_args(argv)
+    pkg = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    pkg = os.environ.get('LEDGER_PKG', pkg)
+    _G['pkg'] = pkg
+    tl = load(pkg)
+    t1 = tl.duration if a.t_to is None else min(a.t_to, tl.duration)
+    os.makedirs(a.out, exist_ok=True)
+    cuts = {a.t_from, t1}
+    for ch in tl.chapters:
+        for edge in (ch['start'], ch['card']['t'] if ch['card'] else None):
+            if edge is not None and a.t_from < edge < t1:
+                cuts.add(edge)
+    cuts = sorted(cuts)
+    jobs = [(i, cuts[i], cuts[i + 1], os.path.join(a.out, f'seg{i:02d}.mp4')) for i in range(len(cuts) - 1)]
+    t_start = time.time()
+    with ProcessPoolExecutor(max_workers=min(a.workers, len(jobs)), initializer=_init_worker, initargs=(pkg,)) as ex:
+        res = list(ex.map(_segment, jobs))
+    segs = os.path.join(a.out, 'segments.txt')
+    with open(segs, 'w', encoding='utf-8') as fh:
+        fh.write(''.join(f"file '{os.path.abspath(j[3])}'\n" for j in jobs))
+    silent = os.path.join(a.out, 'video_silent.mp4')
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', segs,
+                    '-c', 'copy', silent], check=True)
+    taps = sorted(tt for r in res for tt in r['taps'])
+    # narration + the repo's own sf2 chapter beds (ducked) + contact taps
+    beds_dir = os.path.join(os.path.dirname(pkg), 'public', 'beds')
+    audio_mode = 'estimated-voice+sine-pad'
+    if tl.use_tts:
+        audio_mode = 'edge-tts'
+    wav = os.path.join(a.out, 'audio.wav')
+    try:
+        from .audio_up import build_audio_chunked
+        audio = build_audio_chunked(tl, taps, beds_dir if os.path.isdir(beds_dir) else None, wav)
+        audio_mode += '+' + audio['mode']
+        audio_peak = audio['peak']
+    except Exception as exc:                         # noqa: BLE001 - fall back to the repo's builder
+        print('chunked beds unavailable (%s); using ledger timeline audio' % type(exc).__name__)
+        pcm = T.build_audio(tl, taps)
+        with wave.open(wav, 'wb') as fh:
+            fh.setnchannels(2), fh.setsampwidth(2), fh.setframerate(T.SR), fh.writeframes(pcm.tobytes())
+        audio_peak = int(np.abs(pcm).max())
+    final = os.path.join(a.out, f'{a.name}.mp4')
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', silent, '-i', wav,
+                    '-ss', f'{a.t_from:.3f}', '-t', f'{t1 - a.t_from:.3f}',
+                    '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+                    '-shortest', final], check=True)
+    with open(os.path.join(a.out, f'{a.name}.srt'), 'w', encoding='utf-8') as fh:
+        fh.write(''.join(f'{n + 1}\n{srt_time(c[0] - a.t_from)} --> {srt_time(c[1] - a.t_from)}\n{c[2]}\n\n'
+                         for n, c in enumerate(c for c in R._G['cues'] if a.t_from <= c[0] < t1)))
+    run = tl.runs[max(0, min(a.thumb_run, len(tl.runs) - 1))]
+    frame_final(tl, run.start + run.dur * 0.62, chrome=False).save(
+        os.path.join(a.out, f'{a.name}_thumbnail.jpg'), quality=92)
+    frames = sum(r['frames'] for r in res)
+    report = {'duration_s': round(t1 - a.t_from, 2), 'frames': frames, 'size': f'{W}x{H}', 'fps': FPS,
+              'taps': len(taps), 'render_s': round(time.time() - t_start, 1),
+              'ms_per_frame': round(1000 * sum(r['render_s'] for r in res) / max(1, frames), 1),
+              'audio_peak': audio_peak, 'audio_mode': audio_mode, 'segments': res,
+              'upgrades': ['archivist-plus rig', 'camera emphasis', 'entry wipe', 'light sweep',
+                           'animated grain', 'contact fixes', 'layout fixes']}
+    json.dump(report, open(os.path.join(a.out, 'render_report.json'), 'w', encoding='utf-8'), indent=1)
+    print(json.dumps({k: v for k, v in report.items() if k != 'segments'}))
+    return 0 if all(r['ffmpeg'] == 0 for r in res) else 1
+
+
+def _init_worker(pkg: str):
+    load(pkg)
+
+
+def srt_time(t: float) -> str:
+    ms = int(round(t * 1000))
+    return f'{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}'
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

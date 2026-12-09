@@ -1,0 +1,17 @@
+{
+ "sweep": "ledger_premium full-film claim-log sweep at 3.0 s intervals (camera emphasis, entry wipe, contact and layout fixes active)",
+ "total": 7,
+ "unique": 1,
+ "findings": [
+  {
+   "key": "presenter: leaves the safe area",
+   "count": 7,
+   "note": "statement scenes only: the presenter's scripted walk-in from off-stage (x=2120); intentional choreography, ends within ~1 s"
+  }
+ ],
+ "original_pipeline_sweep_1s": {
+  "total": 27,
+  "unique": 3,
+  "note": "25 walk-in entries + 2 real text-overflow findings (punch container)"
+ }
+}

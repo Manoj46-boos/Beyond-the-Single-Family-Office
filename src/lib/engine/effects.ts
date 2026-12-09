@@ -768,11 +768,14 @@ export function kMotifs(
 ): void {
   if (alpha <= 0.01) return;
   ctx.save();
-  const x = Math.min(W - 300, W * 0.84 + Math.sin(t / 7000) * 8
-    - camState.dx * (1 - BG_PARALLAX) * 0.6);
-  const y = H * 0.17 + Math.cos(t / 6000) * 6;
-  const s = 108 * camState.scale;
-  ctx.globalAlpha = Math.min(0.5, alpha * 1.7);
+  // AUDIT FIX TS-03: the seal sat at (W*0.84, H*0.17) r~100 — plating the
+  // kicker chip and the headline's first lines in every host scene. It now
+  // tucks into the top-right corner above both type bands.
+  const x = W - 128 + Math.sin(t / 7000) * 6
+    - camState.dx * (1 - BG_PARALLAX) * 0.6;
+  const y = H * 0.105 + Math.cos(t / 6000) * 5;
+  const s = 68 * camState.scale;
+  ctx.globalAlpha = Math.min(0.34, alpha * 1.5);
   ctx.strokeStyle = PALETTE.goldInk;
   drawSeal3D(ctx, x, y, s * 0.92, 1, t, false);
   ctx.restore();
