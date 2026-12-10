@@ -81,6 +81,11 @@ class Beds:
             return np.zeros(n, dtype=np.float32)
         idx = (np.arange(start, start + n, dtype=np.int64) % len(src))
         out = src[idx].copy()
+        for p in np.where(np.diff(idx) < 0)[0]:      # U-10: micro-fade at the loop seam (declick)
+            f = int(min(1400, p, n - p - 1))
+            if f > 0:
+                out[p - f:p] *= np.linspace(1.0, 0.25, f, dtype=np.float32)
+                out[p + 1:p + 1 + f] *= np.linspace(0.25, 1.0, f, dtype=np.float32)
         f = min(12000, n // 3)
         if f > 0 and fade_in:          # soften the chapter start
             out[:f] *= np.linspace(0, 1, f, dtype=np.float32)
@@ -120,10 +125,22 @@ def _moving_max_env(x: np.ndarray, win: int, carry: float) -> np.ndarray:
     return e
 
 
-def build_audio_chunked(tl: T.Timeline, tap_times: list[float], beds_dir: str | None,
-                        wav_path: str) -> dict:
-    """Narration + ducked chapter beds + contact taps, streamed chunk by chunk.
+def _whoosh(n_at: int, seg_n: int) -> np.ndarray:
+    """A short noise sweep: bright head fading darker — the entry wipe's sound (U-10)."""
+    rng = np.random.default_rng(n_at)
+    wn = rng.standard_normal(seg_n).astype(np.float32)
+    dark = np.convolve(wn, np.ones(96, dtype=np.float32) / 96.0, mode='same')
+    mix = np.linspace(0.85, 0.15, seg_n, dtype=np.float32)
+    env = np.sin(np.pi * np.arange(seg_n, dtype=np.float32) / max(1, seg_n - 1)) ** 1.6
+    return (wn * mix + dark * (1.0 - mix)) * env
 
+
+def build_audio_chunked(tl: T.Timeline, tap_events, beds_dir: str | None,
+                        wav_path: str) -> dict:
+    """Narration + ducked chapter beds + contact taps + wipe whooshes, streamed chunk by chunk.
+
+    tap_events: iterable of absolute times (floats, hard taps) or (time, kind) tuples
+    where kind 'aim' plays the soft pointer tap and 'tap'/'touch' the contact tap.
     Returns {'peak': int, 'mode': str}; writes 16-bit stereo PCM to wav_path.
     """
     beds = Beds(beds_dir) if beds_dir else Beds.__new__(Beds)
@@ -138,7 +155,14 @@ def build_audio_chunked(tl: T.Timeline, tap_times: list[float], beds_dir: str | 
             if info is None:
                 continue
             spans.append((int(round((run.start + t_rel) * SR)), info['pcm'].astype(np.float32) / 32768.0))
-    taps = sorted(t for t in tap_times if 0 <= t < tl.duration)
+    evs = []
+    for x in tap_events:
+        if isinstance(x, (tuple, list)):
+            evs.append((float(x[0]), 'soft' if x[1] == 'aim' else 'hard'))
+        else:
+            evs.append((float(x), 'hard'))
+    evs = sorted(evs)
+    whooshes = [int(round(run.start * SR)) for run in tl.runs if run.start > 0.3]
     peak = 0.0
     env_carry = 0.0
     with wave.open(wav_path, 'wb') as fh:
@@ -168,13 +192,22 @@ def build_audio_chunked(tl: T.Timeline, tap_times: list[float], beds_dir: str | 
             env_carry = float(env[-1]) if len(env) else 0.0
             duck = np.clip(env * 6.0, 0, 1)
             out = voice + bed * BED_GAIN * (1.0 - DUCK * duck)
-            for tt in taps:
+            for (tt, kind) in evs:                    # U-10: hard contact taps, soft aim taps
                 s = int(tt * SR)
                 a, b = s - g0, min(s - g0 + int(0.09 * SR), n)
                 if 0 <= a < b:
                     tt_arr = np.arange(b - a, dtype=np.float32) / SR
+                    gain = 0.11 if kind == 'hard' else 0.05
                     out[a:b] += (np.sin(2 * np.pi * 240 * tt_arr) * 0.6 +
-                                 np.sin(2 * np.pi * 240 * 2.7 * tt_arr) * 0.4) * np.exp(-tt_arr * 60) * 0.11
+                                 np.sin(2 * np.pi * 240 * 2.7 * tt_arr) * 0.4) * np.exp(-tt_arr * 60) * gain
+            for s in whooshes:                        # U-10: the wipe gets a sound
+                a = s - g0
+                if a >= n or a + int(0.38 * SR) <= 0:
+                    continue
+                b0 = min(a + int(0.38 * SR), n)
+                lo, hi = max(a, 0), b0
+                if hi > lo:
+                    out[lo:hi] += _whoosh(s, hi - lo) * 0.045
             peak = max(peak, float(np.abs(out).max()))
             st = np.clip(np.stack([out, out], axis=1) * 32768.0, -32768, 32767).astype(np.int16)
             fh.writeframes(st.tobytes())

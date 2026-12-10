@@ -129,15 +129,18 @@ def frame_up(tl: T.Timeline, t: float, chrome: bool = True) -> Image.Image:
     card = R.card_at(tl, t)
     i = max(k for k, r in enumerate(tl.runs) if r.start <= t)
     t_rel = t - tl.runs[i].start
+    sc_kind = None
     if card is not None:
         card.draw(cv, t)
     else:
         sc = R.scene_at(tl, t)
+        sc_kind = getattr(sc, 'plan', {}).get('kind')
         sc._cam_override = (s, dx, dy) if (s, dx, dy) != (1.0, 0.0, 0.0) else None
         sc.draw(cv, t)
         sc._cam_override = None
     if chrome:
-        if card is None:
+        if card is None and sc_kind not in ('statement', 'end'):
+            # G-18: chapter chrome hidden on statement and end frames (it competed there)
             ch = next((c for c in tl.chapters if c['start'] <= t < c['end']), tl.chapters[-1])
             L = cv.layer()
             L.text(1848, 60, f"CHAPTER {ch['index'] + 1} / 9  ·  {ch['title']}".upper(),
@@ -148,8 +151,7 @@ def frame_up(tl: T.Timeline, t: float, chrome: bool = True) -> Image.Image:
         _caption(img, t)
     else:
         img = light_sweep(cv.rgb(), t)
-    if chrome:
-        ImageDraw.Draw(img).rectangle([0, 0, int(W * min(1.0, t / tl.duration)), 6], fill=PAL['brass'])
+    # G-18: the fake progress bar is gone — YouTube's player renders the real one
     return img
 
 
@@ -198,14 +200,21 @@ def _segment(job):
            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', path]
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     t_start = time.time()
+    violations = []                               # G-20: the claim log reaches the render report
+    from ledger_upgrade.production import LAST_CV
     for i in range(f0, f1):
         ff.stdin.write(frame_final(tl, i / FPS).tobytes())
+        if LAST_CV and LAST_CV[0].violations:
+            for v in LAST_CV[0].violations:
+                violations.append([round(i / FPS, 2), v])
     ff.stdin.close()
     rc = ff.wait()
-    taps = sorted(tt for sc in list(R._G['scenes'].values()) + list(R._G['cards'].values())
-                  for tt, m in sc.events if m in ('tap', 'touch') and t0 <= tt < t1)
+    events = sorted((tt, m) for sc in list(R._G['scenes'].values()) + list(R._G['cards'].values())
+                    for tt, m in sc.events if m in ('tap', 'touch', 'aim') and t0 <= tt < t1)
     return {'from': round(t0, 2), 'to': round(t1, 2), 'frames': f1 - f0,
-            'render_s': round(time.time() - t_start, 1), 'ffmpeg': rc, 'taps': taps}
+            'render_s': round(time.time() - t_start, 1), 'ffmpeg': rc,
+            'taps': [(round(tt, 3), m) for tt, m in events],
+            'violations': violations}
 
 
 def main(argv=None):
@@ -239,8 +248,11 @@ def main(argv=None):
     silent = os.path.join(a.out, 'video_silent.mp4')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', segs,
                     '-c', 'copy', silent], check=True)
-    taps = sorted(tt for r in res for tt in r['taps'])
-    # narration + the repo's own sf2 chapter beds (ducked) + contact taps
+    taps = sorted(tt for r in res for tt, _m in r['taps'])
+    touch_taps = sorted(tt for r in res for tt, m in r['taps'] if m in ('tap', 'touch'))
+    aim_taps = sorted(tt for r in res for tt, m in r['taps'] if m == 'aim')
+    all_violations = [v for r in res for v in r['violations']]
+    # narration + the repo's own sf2 chapter beds (ducked) + contact taps + wipe whooshes
     beds_dir = os.path.join(os.path.dirname(pkg), 'public', 'beds')
     audio_mode = 'estimated-voice+sine-pad'
     if tl.use_tts:
@@ -248,12 +260,13 @@ def main(argv=None):
     wav = os.path.join(a.out, 'audio.wav')
     try:
         from .audio_up import build_audio_chunked
-        audio = build_audio_chunked(tl, taps, beds_dir if os.path.isdir(beds_dir) else None, wav)
+        audio = build_audio_chunked(tl, [tuple(x) for r in res for x in r['taps']],
+                                    beds_dir if os.path.isdir(beds_dir) else None, wav)
         audio_mode += '+' + audio['mode']
         audio_peak = audio['peak']
     except Exception as exc:                         # noqa: BLE001 - fall back to the repo's builder
         print('chunked beds unavailable (%s); using ledger timeline audio' % type(exc).__name__)
-        pcm = T.build_audio(tl, taps)
+        pcm = T.build_audio(tl, touch_taps)
         with wave.open(wav, 'wb') as fh:
             fh.setnchannels(2), fh.setsampwidth(2), fh.setframerate(T.SR), fh.writeframes(pcm.tobytes())
         audio_peak = int(np.abs(pcm).max())
@@ -261,22 +274,36 @@ def main(argv=None):
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', silent, '-i', wav,
                     '-ss', f'{a.t_from:.3f}', '-t', f'{t1 - a.t_from:.3f}',
                     '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
-                    '-shortest', final], check=True)
+                    '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000',
+                    '-movflags', '+faststart', '-shortest', final], check=True)
     with open(os.path.join(a.out, f'{a.name}.srt'), 'w', encoding='utf-8') as fh:
         fh.write(''.join(f'{n + 1}\n{srt_time(c[0] - a.t_from)} --> {srt_time(c[1] - a.t_from)}\n{c[2]}\n\n'
                          for n, c in enumerate(c for c in R._G['cues'] if a.t_from <= c[0] < t1)))
-    run = tl.runs[max(0, min(a.thumb_run, len(tl.runs) - 1))]
-    frame_final(tl, run.start + run.dur * 0.62, chrome=False).save(
-        os.path.join(a.out, f'{a.name}_thumbnail.jpg'), quality=92)
+    # U-12/G-19: a designed thumbnail — hero number, grab pose, 3-word overlay (1280x720)
+    thumb_path = os.path.join(a.out, f'{a.name}_thumbnail.jpg')
+    try:
+        from ledger_upgrade.thumbnail import build as build_thumb
+        build_thumb(tl, thumb_path)
+    except Exception as exc:                         # noqa: BLE001 - never block the film on the thumb
+        print('designed thumbnail unavailable (%s); using a film frame' % type(exc).__name__)
+        run = tl.runs[max(0, min(a.thumb_run, len(tl.runs) - 1))]
+        frame_final(tl, run.start + run.dur * 0.62, chrome=False).save(thumb_path, quality=92)
     frames = sum(r['frames'] for r in res)
     report = {'duration_s': round(t1 - a.t_from, 2), 'frames': frames, 'size': f'{W}x{H}', 'fps': FPS,
-              'taps': len(taps), 'render_s': round(time.time() - t_start, 1),
+              'taps': len(touch_taps), 'aim_taps': len(aim_taps),
+              'render_s': round(time.time() - t_start, 1),
               'ms_per_frame': round(1000 * sum(r['render_s'] for r in res) / max(1, frames), 1),
-              'audio_peak': audio_peak, 'audio_mode': audio_mode, 'segments': res,
-              'upgrades': ['archivist-plus rig', 'camera emphasis', 'entry wipe', 'light sweep',
-                           'animated grain', 'contact fixes', 'layout fixes']}
+              'audio_peak': audio_peak, 'audio_mode': audio_mode,
+              'layout_violations': len(all_violations),
+              'violations': all_violations[:800],
+              'segments': [{'from': r['from'], 'to': r['to'], 'frames': r['frames'],
+                            'render_s': r['render_s'], 'ffmpeg': r['ffmpeg']} for r in res],
+              'upgrades': ['archivist-plus rig', 'camera v3 punch', 'entry wipe', 'light sweep',
+                           'animated grain', 'verb library (grab/grip/lean)', 'beat engine v2',
+                           'honest count-ups', 'rig repairs (tie/rim/stance/face/mouth)',
+                           'per-beat focus runs', 'layout violations surfaced']}
     json.dump(report, open(os.path.join(a.out, 'render_report.json'), 'w', encoding='utf-8'), indent=1)
-    print(json.dumps({k: v for k, v in report.items() if k != 'segments'}))
+    print(json.dumps({k: v for k, v in report.items() if k not in ('segments', 'violations')}))
     return 0 if all(r['ffmpeg'] == 0 for r in res) else 1
 
 

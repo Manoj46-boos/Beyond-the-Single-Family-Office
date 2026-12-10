@@ -43,26 +43,6 @@ def ellipsize(text: str, f, max_w: float) -> str:
     return out.rstrip(' ,;:-') + '…'
 
 
-def ellipsize(text: str, f, max_w: float) -> str:
-    """Hard-truncate one line to max_w (a single word that cannot wrap)."""
-    if text_width(text, f) <= max_w:
-        return text
-    out = text
-    while out and text_width(out + '…', f) > max_w:
-        out = out[:-1]
-    return out.rstrip(' ,;:-') + '…'
-
-
-def ellipsize(text: str, f, max_w: float) -> str:
-    """Hard-truncate one line to max_w (a single word that cannot wrap)."""
-    if text_width(text, f) <= max_w:
-        return text
-    out = text
-    while out and text_width(out + '…', f) > max_w:
-        out = out[:-1]
-    return out.rstrip(' ,;:-') + '…'
-
-
 @register('rows', 'agenda', 'table', 'enough', 'checklist', 'ladder', 'ways', 'pillars', 'trapdoor', 'tradeoff',
           'governance', 'playbook')
 class RowsScene(Scene):

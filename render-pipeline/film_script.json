@@ -120,7 +120,8 @@
       "expression": "curious"
      }
     }
-   ]
+   ],
+   "promise": "The two numbers"
   },
   {
    "index": 1,
@@ -274,7 +275,8 @@
       ]
      }
     }
-   ]
+   ],
+   "promise": "what a family office actually is"
   },
   {
    "index": 2,
@@ -553,7 +555,8 @@
       "expression": "curious"
      }
     }
-   ]
+   ],
+   "promise": "what the full version really costs"
   },
   {
    "index": 3,
@@ -676,7 +679,8 @@
       "expression": "curious"
      }
     }
-   ]
+   ],
+   "promise": "the experiment behind the label"
   },
   {
    "index": 4,
@@ -857,7 +861,8 @@
       "expression": "serious"
      }
     }
-   ]
+   ],
+   "promise": "the structure most families should run"
   },
   {
    "index": 5,
@@ -1050,7 +1055,8 @@
       "expression": "curious"
      }
     }
-   ]
+   ],
+   "promise": "where co-investing fees actually come from"
   },
   {
    "index": 6,
@@ -1248,7 +1254,8 @@
       ]
      }
     }
-   ]
+   ],
+   "promise": "what the private-markets data really says"
   },
   {
    "index": 7,
@@ -1441,7 +1448,8 @@
       "kicker": "the billion-dollar version is just this, with more lawyers"
      }
     }
-   ]
+   ],
+   "promise": "the governance rules that scale down"
   },
   {
    "index": 8,
@@ -1569,7 +1577,8 @@
      "type": "endScreen",
      "props": {}
     }
-   ]
+   ],
+   "promise": "the answer to the title question"
   }
  ]
 }

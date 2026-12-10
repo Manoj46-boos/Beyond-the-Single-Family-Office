@@ -20,7 +20,7 @@ if _PKG and _PKG not in sys.path:
 import ledger.render as R                      # noqa: E402
 import ledger_premium.render_up as RU          # noqa: E402
 
-# 2) our two patch layers, in order (fixes first, retention on top)
+# 2) our three patch layers, in order (fixes first, retention on top, production last)
 from . import fixes                             # noqa: E402
 from . import retention                         # noqa: E402
 from .retention import post_load_hook           # noqa: E402
@@ -110,6 +110,10 @@ def _card_at2(tl, t: float):
 
 
 R.card_at = _card_at2
+
+
+# 6) the production layer LAST - it wins every patch above
+from . import production                        # noqa: E402  (Part 2 fixes + Part 3 upgrades)
 
 
 def main(argv=None) -> int:
