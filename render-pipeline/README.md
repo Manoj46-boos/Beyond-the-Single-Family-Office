@@ -41,3 +41,20 @@ latest full-film report of that check.
 - Not verified: the Kaggle run and the Hugging Face upload were written but not executed here;
    whether the Kaggle network reaches the narration service is unknown. If it is blocked,
    generate `tts_cache/` locally (112 MB, not included in the zip) and add it to the dataset.
+
+## director_v2 audit layer
+
+`ledger_director_v2/` applies the frame-audit fixes and upgrades (camera-space layer crop with
+the deferred text pass, presenter-aware camera margins, sight-line clipping, balance labels on
+the pans, bar reveal stagger, per-beat era anchoring, no mid-sentence ellipses, contact
+gestures via the tap-event path, walk-adjacent beat engine, visible ghost structure, luma-gated
+light sweep, honest range re-counts, statement underline trace). Render with:
+
+```
+python -m ledger_director_v2.render [--from S] [--to S] --out DIR --name FILE
+```
+
+Same outputs as `ledger_director.render`, plus three audit fields in `render_report.json`
+(`ellipsis_strings`, `presenter_slice_frames`, `v2_verify` — sampled every 6 s) and the designed
+1280x720 thumbnail from `ledger_upgrade.thumbnail` (replaces the film-frame thumbnail).
+`kaggle_render.ipynb` uses the new entry point; ship gates unchanged.
