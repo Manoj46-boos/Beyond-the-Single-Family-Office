@@ -203,8 +203,11 @@ def _network_draw(self, cv, L, t: float):
         cv.claim('soft', self.soft_rect)
         L.rrect(x0, y0, x1, y1, 16, fill='navy', outline='ink_faint', width=3, a=a)
         with cv.container('soft', self.soft_rect):
-            self.text_block(L, x0 + 32, y0 + 34, p.get('software_label', ''), 'ui', 800, 40, 'brass_hi',
-                            x1 - x0 - 64, 1, 46, a)
+            _ls = 34                                 # label fits ONE line (floor 20): no overlap below
+            while _ls > 20 and text_width(p.get('software_label', ''), font('ui', 800, _ls)) > x1 - x0 - 64:
+                _ls -= 2
+            L.text(x0 + 32, y0 + 34, p.get('software_label', ''), 'ui', 800, _ls, 'brass_hi', a=a,
+                   max_w=x1 - x0 - 64)
             self.text_block(L, x0 + 32, y0 + 74, '  ·  '.join(p['software']), 'ui', 600, 40, 'ivory',
                             x1 - x0 - 64, 2, 44, a)
 

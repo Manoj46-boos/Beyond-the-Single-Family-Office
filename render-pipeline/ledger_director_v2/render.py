@@ -30,6 +30,9 @@ import ledger_upgrade.retention as RT  # noqa: E402
 import ledger_director.render as DR  # noqa: E402  (applies the director patches)
 
 from . import patches  # noqa: E402,F401  (applies V-01..V-22)
+# LEDGER_FINAL=0 renders the pre-final chain (A/B harness + rollback switch)
+if os.environ.get('LEDGER_FINAL', '1') != '0':
+    import ledger_final  # noqa: F401,E402  (final visual layer: review Part 2 fixes + Part 3 upgrades)
 
 
 def _rebuild(tl) -> None:

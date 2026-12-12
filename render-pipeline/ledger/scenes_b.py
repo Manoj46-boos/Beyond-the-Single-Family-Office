@@ -247,8 +247,11 @@ class ScatterScene(Scene):
             cv.claim(e['key'], e['rect'])
             L.rrect(x0, y0, x1, y1, 18, fill='navy3', outline='brass', width=5, a=a)
             with cv.container(e['key'], e['rect']):
-                for j, ln in enumerate(wrap(p['centre'], font('ui', 800, 48), x1 - x0 - 60, 2)):
-                    L.text(cx, cy + 17 - 26 + j * 52, ln, 'ui', 800, 48, 'ivory', anchor='mm', a=a)
+                _cs = 48                                   # shrink to fit: never ellipsise (V-08)
+                while len(wrap(p['centre'], font('ui', 800, _cs), x1 - x0 - 60)) > 2 and _cs > 28:
+                    _cs -= 2
+                for j, ln in enumerate(wrap(p['centre'], font('ui', 800, _cs), x1 - x0 - 60)[:2]):
+                    L.text(cx, cy + 17 - 26 + j * 52, ln, 'ui', 800, _cs, 'ivory', anchor='mm', a=a)
         e = self.els[n + 1]
         a = self.card(cv, L, e, t, fill='down', radius=16)
         if a > 0:

@@ -36,8 +36,9 @@ def build(tl, out_path: str) -> str:
     L.text(680, 470, value, 'display', 700, size, 'down_hi')
     L.text(680, 560, label, 'ui', 600, 54, 'ivory')
     # the overlay: the film's own hook as the title, Playfair with the brass rule
-    L.text(110, 190, 'GONE IN 48 HOURS', 'display', 700, 96, 'ivory')
-    L.rrect(110, 216, 110 + text_width('GONE IN 48 HOURS', font('display', 700, 96)) + 8, 226, 5, fill='brass')
+    hook = (label.split('·')[0].strip().upper() if label else 'GONE IN 48 HOURS')
+    L.text(110, 190, hook or 'GONE IN 48 HOURS', 'display', 700, 96, 'ivory')
+    L.rrect(110, 216, 110 + text_width(hook, font('display', 700, 96)) + 8, 226, 5, fill='brass')
     L.text(110, 640, 'A private-wealth film', 'ui', 700, 44, 'brass_hi')
     # the Archivist, larger than in the film, gripping the number's edge
     ch = ArchivistPlus(300, SC_GROUND, 1.62, 1)
