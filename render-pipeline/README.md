@@ -58,3 +58,18 @@ Same outputs as `ledger_director.render`, plus three audit fields in `render_rep
 (`ellipsis_strings`, `presenter_slice_frames`, `v2_verify` — sampled every 6 s) and the designed
 1280x720 thumbnail from `ledger_upgrade.thumbnail` (replaces the film-frame thumbnail).
 `kaggle_render.ipynb` uses the new entry point; ship gates unchanged.
+
+## ledger_x + ledger_x2 upgrade layers (frame-audit implementation)
+
+`ledger_x` implements the audit's Part 3 upgrades U1-U10 (fact-snap counts, bar/label
+easing sync, 3.4 s reveal-gap clamp, 1.2 s ghost window, stage-column chip, walk-stop
+settle, ledger-folder prop, 1.06 camera punch, thumbnail fix). `ledger_x2` implements
+the remaining Part 2 flaws (S1-S15 systemic, F01-F19 scene-level) and the next-tier
+upgrades U11-U16 (statement re-staging with a 190 px 2-line headline and the palm on
+the rule, three genuinely different host grammars, density floor, arc-instead-of-rod,
+chapter-midpoint dip cut, the Principal pas de deux), plus the B1/B3 notebook repair
+and the B4 chain-ownership audit. Import-order contract: the patch modules apply via
+`ledger_x.patches` / `ledger_x2.patches` AFTER the full chain; the entry points enforce it.
+
+    python -m ledger_x2.render [--from S] [--to S] [--workers N] --out DIR --name FILE
+    python -m ledger_x2.audit_chain          # B4 ownership audit
