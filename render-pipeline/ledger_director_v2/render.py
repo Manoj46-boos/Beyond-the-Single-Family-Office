@@ -33,6 +33,13 @@ from . import patches  # noqa: E402,F401  (applies V-01..V-22)
 # LEDGER_FINAL=0 renders the pre-final chain (A/B harness + rollback switch)
 if os.environ.get('LEDGER_FINAL', '1') != '0':
     import ledger_final  # noqa: F401,E402  (final visual layer: review Part 2 fixes + Part 3 upgrades)
+# ledger_pro: the frame-audit report's Part 2 flaw fixes + Part 3 upgrades (P1-P20).
+# LEDGER_PRO_OFF=1 renders the pre-fix chain (before/after audit harness).
+if os.environ.get('LEDGER_PRO_OFF', '0') != '1':
+    try:
+        import ledger_pro  # noqa: F401,E402
+    except ImportError as _exc:  # pragma: no cover - the layer ships with the pipeline
+        print('ledger_pro not available:', _exc)
 
 
 def _rebuild(tl) -> None:
@@ -78,23 +85,46 @@ def _verify(tl, out_dir: str, name: str) -> None:
     counts: list[float] = []
     stamps: list[float] = []
     t = 0.0
+    import ledger_upgrade.production as _PR
     while t <= min(tl.duration, 1615.0):
         texts.clear()
         img = RU.frame_final(tl, t)
         for s in texts:
             if s.endswith('…'):
                 ell.add(s)
-        a = np.asarray(img, dtype=np.int32)[150:900, 60:520]
-        d = np.abs(a - np.array([246, 241, 227])).sum(axis=2)
-        counts.append(float((d < 90).sum()))
+        # figure presence = non-wall pixels inside the presenter's OWN claim box
+        # (camera-independent: the stage-band version false-flagged camera shifts
+        # that move cards/title across the fixed sample window)
+        c = 0.0
+        cv = _PR.LAST_CV[-1] if _PR.LAST_CV else None
+        if cv is not None:
+            rect = next((r for k, r in (cv.claims or []) if k == 'presenter'), None)
+            if rect and len(rect) == 4:
+                x0, y0, x1, y1 = (max(0, int(rect[0]) - 4), max(0, int(rect[1]) - 4),
+                                  min(1920, int(rect[2]) + 4), min(1080, int(rect[3]) + 4))
+                if x1 > x0 and y1 > y0:
+                    a = np.asarray(img, dtype=np.int32)[y0:y1, x0:x1]
+                    d = np.abs(a - np.array([29, 42, 61])).sum(axis=2)
+                    c = float((d > 90).sum())
+        counts.append(c)
         stamps.append(t)
         t += 6.0
     S.Layer.text = _orig_text
-    for i, c in enumerate(counts):
-        win = counts[max(0, i - 3):i + 4]
-        med = float(np.median(win))
-        if med > 1500 and c < med * 0.45:
-            slices.append(round(stamps[i], 1))
+    # run-aware slice detection: group samples by run; a slice = the figure present,
+    # then SUDDENLY gone (the V-01 camera-crop bug). A walk-in entrance is the reverse
+    # direction and must not flag; statement scenes (figure at x=1560, outside the
+    # 60..520 sample band) never reach the threshold, so they cannot false-flag.
+    import collections as _cl
+    run_of = [max(k for k, r in enumerate(tl.runs) if r.start <= st) for st in stamps]
+    by_run: dict[int, list[int]] = _cl.defaultdict(list)
+    for idx, ri in enumerate(run_of):
+        by_run[ri].append(idx)
+    for ri, idxs in by_run.items():
+        idxs.sort(key=lambda j: stamps[j])
+        for a_j, b_j in zip(idxs, idxs[1:]):
+            if counts[a_j] > 8000 and counts[b_j] < counts[a_j] * 0.45:
+                slices.append(round(stamps[b_j], 1))
+    slices.sort()
     rp = os.path.join(out_dir, 'render_report.json')
     if os.path.exists(rp):
         rep = json.load(open(rp, encoding='utf-8'))
