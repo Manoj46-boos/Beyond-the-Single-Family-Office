@@ -349,9 +349,10 @@ class Canvas:
 _bg_cache: dict = {}
 
 
-def background(tone: str = 'neutral', spotlight: tuple | None = None) -> Image.Image:
-    """Static navy wall with a soft lamp pool and a vignette (cached per tone/spotlight)."""
-    key = (tone, spotlight)
+def background(tone: str = 'neutral', spotlight: tuple | None = None, accent: str = 'brass') -> Image.Image:
+    """Static navy wall with a soft lamp pool and a vignette (cached per tone/spotlight/accent).
+    A-08: the lamp pool takes the chapter accent so every chapter has its own light."""
+    key = (tone, spotlight, accent)
     if key in _bg_cache:
         return _bg_cache[key]
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -362,7 +363,7 @@ def background(tone: str = 'neutral', spotlight: tuple | None = None) -> Image.I
     sx, sy = spotlight if spotlight else (W * 0.5, H * 0.36)
     dist = np.sqrt(((xx - sx) / (W * 0.62)) ** 2 + ((yy - sy) / (H * 0.70)) ** 2)
     pool = np.clip(1 - dist, 0, 1) ** 2
-    tint = np.array(PAL['wall'], dtype=np.float32) * 0.35 + np.array(PAL['brass'], dtype=np.float32) * 0.10
+    tint = np.array(PAL['wall'], dtype=np.float32) * 0.35 + np.array(PAL.get(accent, PAL['brass']), dtype=np.float32) * 0.10
     img = img + pool[..., None] * tint[None, None, :]
     r = np.sqrt(((xx - W / 2) / (W * 0.72)) ** 2 + ((yy - H / 2) / (H * 0.74)) ** 2)
     vig = np.clip(1 - 0.55 * np.clip(r - 0.55, 0, 1) ** 1.6, 0.35, 1)

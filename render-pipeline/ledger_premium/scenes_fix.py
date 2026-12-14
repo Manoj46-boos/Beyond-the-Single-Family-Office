@@ -287,6 +287,14 @@ MythScene.draw_content = _myth_draw
 def _presenter_draw(self, cv, L, t: float):
     p = self.plan
     e = self.ex_el
+    # S-18: the exhibit card sizes itself to its content (same rule as boost U-02
+    # grammar C) so no text line can run into the brass rule or off the card
+    x0, y0, x1, y1 = e['rect']
+    bsize, blines = fit_size(p['big'], 'display', 700, 76, x1 - x0 - 88, floor=48)
+    blines = blines[:3]
+    sub_lines = 3 if p.get('sub') else 0
+    content_h = 66 + 40 + len(blines) * (bsize + 10) + (16 + sub_lines * 44 * 1.18 if sub_lines else 0) + 40
+    e['rect'] = (x0, min(y0, max(240.0, y1 - max(320.0, content_h))), x1, y1)
     a = self.card(cv, L, e, t, fill='ivory')
     if a > 0:
         x0, y0, x1, y1 = e['rect']
@@ -444,7 +452,8 @@ _OrigStatementBuild = StatementScene.build
 def _statement_build(self):
     _OrigStatementBuild(self)
     self.ch = ArchivistPlus(2120.0, GROUND, 1.15, -1)
-    self.ch.move_from, self.ch.move_to, self.ch.move_t0, self.ch.move_dur = 2120.0, 1700.0, self.t2 - 1.2, 0.95
+    # P-2: the figure is on screen within the first second — no figure-less opening frames
+    self.ch.move_from, self.ch.move_to, self.ch.move_t0, self.ch.move_dur = 2120.0, 1700.0, min(getattr(self, 't2', 1.9) - 1.2, 0.55), 0.95
     self.ch.feet[0]['plant'] = self.ch.feet[0]['from'] = self.ch.feet[0]['to'] = 2120.0 + 39
     self.ch.feet[1]['plant'] = self.ch.feet[1]['from'] = self.ch.feet[1]['to'] = 2120.0 - 39
 

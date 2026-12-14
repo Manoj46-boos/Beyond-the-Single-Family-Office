@@ -69,7 +69,8 @@ def draw_principal_boost(L, x: float, ground: float, scale: float, facing: int, 
     if facing < 0:
         x0d, x1d = x - 205 * s, x + 72 * s
     else:
-        x0d, x1d = x - 72 * s, x + 205 * s
+        # A-06: ch7-0 hugs the LEFT edge (x≈128) so the desk never crosses the presenter's lane
+        x0d, x1d = x - 118 * s, x + 150 * s
     dy = ground - 248 * s
     L.rrect(x0d, dy, x1d, dy + 16 * s, 6 * s, fill='ink2', a=0.95)
     L.rrect(x0d, dy, x1d, dy + 4 * s, 2 * s, fill='brass', a=0.5)
@@ -81,6 +82,19 @@ def draw_principal_boost(L, x: float, ground: float, scale: float, facing: int, 
                 2 * s, fill='ivory3', a=0.85)
 
 
+def facing_desk_rect(x: float, s: float, facing: int):
+    """A-06: the Principal's chair + desk + papers bounding box, for the claim log."""
+    chx = x - facing * 30 * s
+    if facing < 0:
+        x0d, x1d = x - 205 * s, x + 72 * s
+    else:
+        x0d, x1d = x - 118 * s, x + 150 * s
+    px_ = x - facing * 88 * s
+    x0 = min(x0d, chx - 15 * s, px_ - 34 * s)
+    x1 = max(x1d, chx + 15 * s, px_ + 34 * s)
+    return (x0, GROUND - 360 * s, x1, GROUND + 2)
+
+
 # ── U-01/B1: Scene.draw — single owner (floor-line guard, desk principal, chip) ─
 def _scene_draw_boost(self, cv, t_abs: float):
     t = max(0.0, t_abs - self.run.start)
@@ -90,8 +104,10 @@ def _scene_draw_boost(self, cv, t_abs: float):
     if ov is not None:
         cv.cam_scale, cv.cam_dx, cv.cam_dy = ov
     else:
-        cv.cam_scale = 1.0 + 0.03 * ease_in_out(u)
-        cv.cam_dx, cv.cam_dy = 0.0, 0.0
+        u = clamp01(t / max(1e-3, self.dur))
+        # A-01: the camera always breathes — slow push in, settle out, so no shot is static
+        cv.cam_scale = 1.0 + 0.03 * ease_in_out(u) + 0.018 * math.sin(2 * math.pi * u)
+        cv.cam_dx, cv.cam_dy = 2.4 * math.sin(2 * math.pi * t / 9.0), 0.0
     L = cv.layer()
     if self.ch is not None:
         k = self.ch.scale
@@ -100,11 +116,26 @@ def _scene_draw_boost(self, cv, t_abs: float):
         if x0 < x1:                       # U-01: only a real segment, never a stray line
             L.line([(x0, GROUND + 2), (x1, GROUND + 2)], 'rim', width=3, a=0.22)
     self.draw_content(cv, L, t)
+    # A-01: the focus sweep — a brass light travels along the active element between
+    # reveals, so the frame keeps changing even when nothing else moves
+    if self.els and self.ch is not None:
+        act = self.els[self.active(t)]
+        x0, y0, x1, y1 = act['rect']
+        if x1 - x0 > 120 and self.ch.x < x0 and act['t'] <= t:
+            w_ = min(320.0, (x1 - x0) * 0.4)
+            phase = (t * 0.55) % 1.0
+            sx = x0 - w_ + (x1 - x0 + 2 * w_) * phase
+            k_ = math.sin(math.pi * clamp01(phase)) * 0.5
+            L.rrect(sx, y1 - 6, sx + w_, y1 - 2, 2, fill='brass_hi', a=0.55 * k_)
+    X2C.scene_props(self, cv, L, t)               # A-08: per-chapter prop behind the figure
     X1._ghosts_x(self, cv, L, t)
     bid = self.run.beats[0]['id']
     if bid in X2C.PRINCIPAL_BEATS and t >= 1.2:
         px, psc, pf = X2C.PRINCIPAL_BEATS[bid]
         draw_principal_boost(L, px, GROUND, psc, pf, t)
+        # A-06: the Principal + desk claim their rectangle (the checker covers them now)
+        if facing_desk_rect(px, psc, pf) is not None:
+            cv.claim('principal', facing_desk_rect(px, psc, pf), allow_edge=True)
     if self.ch is not None:
         self.ch.draw(L, claim_key='presenter')
     self.source(L, t)
@@ -126,13 +157,21 @@ def _scene_draw_boost(self, cv, t_abs: float):
     uchip = clamp01((t_abs - mid) / 0.4) * clamp01((mid + 3.2 - t_abs) / 0.4)
     L2 = cv.layer()
     label = 'UP NEXT  ·  ' + nxt['title'].upper()
-    f = font('ui', 800, 40)
-    lines = [label] if text_width(label, f) <= 424 else wrap(label, f, 424, 3)[:3]
+    # never ellipsise (P-3): fit the whole label by shrinking, then wrap at that size
+    fsize, lines = 40, None
+    for s_try in (40, 38, 36, 34, 32, 30):
+        f_try = font('ui', 800, s_try)
+        ls_try = wrap(label, f_try, 424)            # no max_lines -> no '…' is ever added
+        if len(ls_try) <= 3 and max(text_width(x, f_try) for x in ls_try) <= 424:
+            fsize, lines = s_try, ls_try
+            break
+    if lines is None:
+        fsize, lines = 30, wrap(label, font('ui', 800, 30), 424)
     hh = 46 + (len(lines) - 1) * 40
     L2.rrect(96, 46, 560, 46 + hh, 10, fill='navy', outline='brass', width=3, a=0.92 * uchip)
     yy = 46 + (hh - len(lines) * 40) / 2 + 30          # centred block: all baselines inside
     for ln in lines:
-        L2.text(118, yy, ln, 'ui', 800, 40, 'brass_hi', a=uchip, claim=False)
+        L2.text(118, yy, ln, 'ui', 800, fsize, 'brass_hi', a=uchip, claim=False)
         yy += 40
     L2.commit()
 
@@ -146,7 +185,7 @@ _prev_arm_x2 = Archivist._arm                    # x2's _arm_x2 (rod + flash + c
 def _arm_boost(self, L, i: int, a: float):
     h = self.hands[i]
     aim_mode = (getattr(h, 'mode', None) == 'aim' and h.pose in ('point', 'palm')
-                and h.gesture_to is not None and not getattr(h, 'follow_hint', False))
+                and h.gesture_to is not None)   # follow gestures included: NO rod ever reaches the screen
     stash = None
     if aim_mode:                                  # collapse the rod in EVERY phase
         rect = getattr(h, 'target_rect', None)
@@ -428,8 +467,11 @@ def _ghosts_boost(self, cv, L, t: float):
                        a=a, anchor='ms', max_w=230, claim=False)
                 last_x1, last_y = mk['x'] + 115, ly
         return
-    if kind in ('grid', 'timeline', 'network', 'scatter', 'bars', 'zones', 'stat', 'balance', 'prompt') \
-            or (kind == 'rows' and not getattr(self, 'has_focus', False)):
+    if kind in ('grid', 'timeline', 'network', 'scatter', 'bars', 'zones', 'stat', 'balance',
+                'prompt', 'versus', 'rows'):
+        # A-03: ONE ghost grammar for every DATA-board kind (rows with focus included) —
+        # the dashed-hole previews from earlier layers are retired; typographic scenes
+        # (statement, presenter, end, myth) keep their clean wall
         for e in self.els:
             if e['t'] <= t:
                 continue                             # every unrevealed element previews itself
@@ -438,22 +480,25 @@ def _ghosts_boost(self, cv, L, t: float):
             x1, y1 = min(x1, 1848.0), min(y1, 1008.0)
             if x1 - x0 < 60 or y1 - y0 < 44:
                 continue
-            a = 0.26 + 0.05 * math.sin(t * 2.0 + x0)
-            L.rrect(x0, y0, x1, y1, 14, fill='ivory', a=0.10)      # plate, not a hole
+            a = 0.55 + 0.05 * math.sin(t * 2.0 + x0)             # A-03: labels must be READABLE
+            L.rrect(x0, y0, x1, y1, 14, fill='ivory', a=0.16)    # plate, not a hole
+            L.rrect(x0, y0, x1, y1, 14, outline='rim', width=2, a=0.35)
             lab = _ghost_label_for(self, e)
             if lab and y1 - y0 >= 56:
                 size = 40
                 f = font('ui', 700, size)
-                while size > 30 and text_width(lab, f) > x1 - x0 - 48:
+                while size > 28 and text_width(lab, f) > x1 - x0 - 48:
                     size -= 2
                     f = font('ui', 700, size)
-                lls = wrap(lab, f, x1 - x0 - 48, 2)[:2]     # never overflow the plate
+                lls = wrap(lab, f, x1 - x0 - 48)[:3]        # no max_lines: never ellipsised
+                if len(lls) * int(size * 1.15) > y1 - y0 - 24:
+                    lls = lls[:max(1, int((y1 - y0 - 24) / (size * 1.15)))]
                 ly = (y0 + y1) / 2 + 14 - (len(lls) - 1) * size * 0.6
                 for ln in lls:
-                    L.text(x0 + 24, ly, ln, 'ui', 700, size, 'ink_faint', a=a, claim=False)
+                    L.text(x0 + 24, ly, ln, 'ui', 700, size, 'muted', a=a, claim=False)
                     ly += size * 1.15
         return
-    _prev_ghosts(self, cv, L, t)
+    # A-03: every kind is handled above — the dashed-hole previews are retired
 
 
 X1._ghosts_x = _ghosts_boost
@@ -511,12 +556,23 @@ def _beats_boost(self, t: float):
             if idx >= 0 and t - act['t'] > 4.0:
                 act['t'] = t - 0.001            # re-runs the bar's own growth easing
                 act['pop_t'] = t                # and the label re-count
-                self.ch.gesture(0, 'hold', (act['rect'][0] + 12, self.base_y - self.bar_h(idx, t)),
-                                self.ch.t, stop=20)
+                bx0, _by0, bx1, _by1 = act['rect']
+                ty_ = self.base_y - self.bar_h(idx, t)
+                self.ch.gesture(0, 'hold', (bx0 + 12, ty_), self.ch.t, stop=20)
+                # U-10: the back hand joins — the figure LIFTS the bar with both hands
+                self.ch.gesture(1, 'hold', (bx0 + 58, min(GROUND - 60.0, ty_ + 26)),
+                                self.ch.t + 0.08, stop=22)
         elif kind == 'network':
             self.hub_pulse_t = t
         elif kind == 'balance' and getattr(self, 'vt', None):
             self.vt[1] = t - 0.01               # the verdict slide replays
+            self._push_t = t                    # U-10: the palm pushes the heavy pan down
+        elif kind == 'stat' and getattr(self, 'cards', None) and self.ch is not None:
+            # U-10: the figure pinches the newest card's corner while its number counts
+            act = self.els[self.active(t)]
+            if act['t'] <= t and t - act.get('pop_t', act['t']) < 0.2:
+                x0, y0, _x1, _y1 = act['rect']
+                self.ch.gesture(1, 'hold', (x0 + 10, y0 + 10), self.ch.t, stop=12)
 
 
 RT._beats = _beats_boost
@@ -560,7 +616,7 @@ def _tick_boost(self, t: float):
         return
     if abs(getattr(ch, 'speed', 0.0)) > 8:
         return
-    if ch.t - getattr(self, 'last_gesture', -9.0) < 2.2:
+    if ch.t - getattr(self, 'last_gesture', -9.0) < 1.1:
         return
     if ch.hands[0].gesture_to is not None or ch.hands[1].gesture_to is not None:
         return

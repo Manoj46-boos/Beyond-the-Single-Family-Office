@@ -40,23 +40,29 @@ import ledger_x.patches as X1
 # ── S6/F-21: kicker floor 40 px — wrap at 40, never shrink below it ─────────────
 _prev_header = Scene.header
 
+# A-08: the kicker carries the chapter accent
+_KICKER_ACCENTS = ('brass_hi', 'up_hi', 'down_hi', 'up_hi', 'brass_hi', 'down_hi', 'brass_hi', 'down_hi', 'brass_hi')
+
 
 def _header_x2(self, cv, L, t: float, title, kicker, y: float = 178.0, size: int = 64,
                x: float = BOARD_X0, max_w=None, lines_max: int = 1):
     max_w = max_w or (BOARD_X1 - x)
     k = ramp(t, 0.0, 0.6)
     two_line = False
+    ch = getattr(self.run, 'chapter', None)
+    ci = ch.get('index', 0) if isinstance(ch, dict) else 0
+    acc = _KICKER_ACCENTS[ci % len(_KICKER_ACCENTS)]
     if kicker:
         cap = max(300.0, max_w - 360.0)
         ks = kicker.upper()
         f = font('ui', 700, 40)
         if text_width(ks, f) <= cap:
-            L.text(x, 114.0 + (1 - k) * 14, ks, 'ui', 700, 40, 'brass_hi', a=k, key='kicker')
+            L.text(x, 114.0 + (1 - k) * 14, ks, 'ui', 700, 40, acc, a=k, key='kicker')
         else:                                   # two lines at the 40 px floor, clear of the title
             two_line = True
             ls = wrap(ks, f, cap, 2)
             for j, ln in enumerate(ls[:2]):
-                L.text(x, 90.0 + j * 40 + (1 - k) * 14, ln, 'ui', 700, 40, 'brass_hi', a=k, key=f'kicker{j}')
+                L.text(x, 90.0 + j * 40 + (1 - k) * 14, ln, 'ui', 700, 40, acc, a=k, key=f'kicker{j}')
     if title:
         ty = y + (18.0 if two_line else 0.0)    # the title steps down under a 2-line kicker
         size, lines = fit_size(title, 'display', 700, size, max_w, floor=48)
@@ -146,7 +152,12 @@ def draw_principal(L, x: float, ground: float, scale: float, facing: int, t: flo
     L.line([(hx - 46 * s, ground), (hx + 52 * s, ground)], 'paper_shadow', width=4 * s, a=0.35)
 
 
-PRINCIPAL_BEATS = {'open-0': (1795.0, 0.85, -1), 'ch7-0': (250.0, 1.1, 1)}
+PRINCIPAL_BEATS = {'open-0': (1770.0, 0.85, -1), 'ch7-0': (128.0, 0.9, 1)}   # A-06: off the stage lane
+
+
+def scene_props(self, cv, L, t: float):
+    """A-08 hook: one prop per chapter, drawn behind the figure (ledger_apex fills it)."""
+    pass
 
 # ── S5 + S10 + U16: Scene.draw — single owner (old wide chip gone) ──────────────
 def _scene_draw_x2(self, cv, t_abs: float):
@@ -221,7 +232,7 @@ def _scene_draw_x2(self, cv, t_abs: float):
 Scene.draw = _scene_draw_x2
 
 # ── U15: the 3-frame dip-to-navy cut at each chapter midpoint ───────────────────
-_WALL3 = np.array(PAL['wall3'], dtype=np.float32)
+_WALL2 = np.array(PAL['wall2'], dtype=np.float32)   # A-07: warm wall target, not wall3
 _prev_frame_final = RU.frame_final
 
 
@@ -234,7 +245,8 @@ def _frame_final_x2(tl, t: float, chrome: bool = True):
             if 0.0 <= dt < 3.0 / FPS:
                 a = 1.0 - abs(dt - 1.5 / FPS) / (1.5 / FPS)      # 0 -> 1 -> 0 triangle
                 arr = np.asarray(img).astype(np.float32)
-                arr = arr * (1.0 - 0.82 * a) + _WALL3[None, None, :] * (0.82 * a)
+                # A-07: a soft dip toward the warm wall (55%), never a near-black flash
+                arr = arr * (1.0 - 0.55 * a) + _WALL2[None, None, :] * (0.55 * a)
                 img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGB')
             break
     return img

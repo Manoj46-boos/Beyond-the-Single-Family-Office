@@ -411,6 +411,15 @@ StatementScene.draw_content = _statement_draw_v2
 def _presenter_draw_v2(self, cv, L, t: float):
     p = self.plan
     e = self.ex_el
+    # S-18: the exhibit card sizes itself to its content (boost U-02 grammar C rule)
+    x0, y0, x1, y1 = e['rect']
+    bsize, blines = fit_size(p['big'], 'display', 700, 76, x1 - x0 - 88, floor=48)
+    blines = blines[:3]
+    sub_n = 0
+    if p.get('sub'):
+        sub_n = len(wrap(p['sub'], font('ui', 600, 44), x1 - x0 - 88, 4)[:4])
+    content_h = 66 + 40 + len(blines) * (bsize + 10) + (16 + sub_n * 52 if sub_n else 0) + 40
+    e['rect'] = (x0, min(y0, max(240.0, y1 - max(320.0, content_h))), x1, y1)
     a = self.card(cv, L, e, t, fill='ivory')
     if a > 0:
         x0, y0, x1, y1 = e['rect']

@@ -29,7 +29,7 @@ from ledger.style import clamp01
 
 from .fixes import TRUNCATIONS
 
-BEAT_GAP = 3.2
+BEAT_GAP = 1.8
 _CYCLE = ('repulse', 'gesture', 'look', 'repulse', 'gesture', 'walk')
 
 # ── pop_t: elements replay their landing when a beat re-fires them ──────────
@@ -58,8 +58,8 @@ def _card(self, cv, L, e: dict, t: float, fill='ivory', radius=18, outline=None,
 
 def _pop_k(t: float, t0: float, dur: float = 0.45) -> float:
     x = clamp01((t - t0) / dur)
-    s = 0.7
-    return 0.94 + 0.06 * (1 + (s + 1) * (x - 1) ** 3 + s * (x - 1) ** 2)
+    s = 0.85                                  # squash benchmark: the pop must be visible at feed scale
+    return 0.85 + 0.15 * (1 + (s + 1) * (x - 1) ** 3 + s * (x - 1) ** 2)
 
 
 def _ripple(self, L, e: dict, t: float, color='brass_hi'):

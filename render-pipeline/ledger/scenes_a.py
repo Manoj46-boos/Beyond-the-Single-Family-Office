@@ -74,7 +74,7 @@ class RowsScene(Scene):
             a = self.card(cv, L, e, t, fill='ivory', accent=tone_col(it.get('tone'), 'fill') if lit else None)
             if a <= 0:
                 continue
-            dim = 0.5 if (self.has_focus and i != act and t > 1.2) else 1.0
+            dim = 0.75 if (self.has_focus and i != act and t > 1.2) else 1.0   # S-02: recede, not disappear
             with cv.container(e['key'], e['rect']):
                 self.row(L, e, it, t, a * dim)
         if p.get('kicker_line'):
@@ -489,7 +489,7 @@ class TimelineScene(Scene):
             if a <= 0:
                 continue
             lit = self.has_focus and i == act and t > 1.0
-            dim = 0.5 if (self.has_focus and i != act and t > 1.0) else 1.0
+            dim = 0.75 if (self.has_focus and i != act and t > 1.0) else 1.0   # S-02: recede, not disappear
             L.line([(cx, y1), (cx, self.axis_y)], 'ink_faint', width=4, a=a)
             L.circle(cx, self.axis_y, 16, fill=tone_col(it.get('tone'), 'fill') if lit or not self.has_focus else 'navy', outline='ivory', width=4, a=a)
             with cv.container(e['key'], e['rect']):

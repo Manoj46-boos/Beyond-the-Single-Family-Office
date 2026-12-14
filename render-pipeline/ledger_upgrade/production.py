@@ -246,7 +246,7 @@ def _step_presenter(self, t: float):
             talking = 0.22 + 0.62 * math.exp(-max(0.0, t - w0) / 0.09)
             break
     ch.step(1 / FPS, talking=talking)
-    if t - self.last_gesture > 2.8:
+    if t - self.last_gesture > 2.2:
         for h in (0, 1):
             if ch.hands[h].gesture_to is not None:
                 ch.release(h)

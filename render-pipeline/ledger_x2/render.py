@@ -17,6 +17,7 @@ import ledger_pro                         # noqa: E402,F401
 import ledger_x.patches                   # noqa: E402,F401  (U1-U10 after the chain)
 from . import patches                     # noqa: E402,F401  (applies AFTER the chain)
 import ledger_boost                       # noqa: E402,F401  (final layer: F1-F19 fixes + U-01..U-15)
+import ledger_apex                        # noqa: E402,F401  (frame-quality remediation: Part 2 + Part 3)
 
 
 def main(argv=None) -> int:

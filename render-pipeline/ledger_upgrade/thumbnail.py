@@ -35,9 +35,9 @@ def build(tl, out_path: str) -> str:
     size, _ = fit_size(value, 'display', 700, 200, 1210, floor=96)
     L.text(680, 470, value, 'display', 700, size, 'down_hi')
     L.text(680, 560, label, 'ui', 600, 54, 'ivory')
-    # the overlay: the film's own hook as the title, Playfair with the brass rule
-    hook = (label.split('·')[0].strip().upper() if label else 'GONE IN 48 HOURS')
-    L.text(110, 190, hook or 'GONE IN 48 HOURS', 'display', 700, 96, 'ivory')
+    # the overlay: the film's own thesis as a 3-word title, Playfair with the brass rule (A-12)
+    hook = 'THE $20B MISTAKE'
+    L.text(110, 190, hook, 'display', 700, 96, 'ivory')
     L.rrect(110, 216, 110 + text_width(hook, font('display', 700, 96)) + 8, 226, 5, fill='brass')
     L.text(110, 640, 'A private-wealth film', 'ui', 700, 44, 'brass_hi')
     # the Archivist, larger than in the film, gripping the number's edge

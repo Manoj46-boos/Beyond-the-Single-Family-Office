@@ -189,7 +189,7 @@ class Scene:
                 continue
             x0, y0, x1, y1 = act['rect']
             self.ch.look_at((x0 + x1) / 2, (y0 + y1) / 2)
-            if t - self.last_gesture > 2.4:
+            if t - self.last_gesture > 1.3:
                 again = dict(act, t=t + TAP_HIT, g=False, pose=pose)
                 self.interact(again)
 

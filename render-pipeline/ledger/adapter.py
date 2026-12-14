@@ -349,7 +349,9 @@ def governanceCard(run, p):
 
 @h
 def enoughAnswer(run, p):
-    return {'kind': 'rows', 'source': p.get('source'), 'items': [{'text': r['verdict'], 'value': r['range'], 'tone': r.get('tone')} for r in p['rows']]}
+    # S-15: the scene opens with its title (the chapter question) instead of an unanchored list
+    return {'kind': 'rows', 'title': 'What “enough” actually means', 'source': p.get('source'),
+            'items': [{'text': r['verdict'], 'value': r['range'], 'tone': r.get('tone')} for r in p['rows']]}
 
 
 @h

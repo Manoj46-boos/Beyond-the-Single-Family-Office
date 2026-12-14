@@ -124,7 +124,10 @@ def _cam_for(tl: T.Timeline, t_abs: float) -> tuple[float, float, float]:
 
 def frame_up(tl: T.Timeline, t: float, chrome: bool = True) -> Image.Image:
     """One upgraded 1920x1080 frame at absolute time t."""
-    cv = Canvas(background('neutral'))
+    # A-08: one accent per chapter — the lamp pool (and the kicker rule) carry it
+    ch_i = next((c['index'] for c in tl.chapters if c['start'] <= t < c.get('end', 1e18)), 0)
+    accent = ('brass', 'up', 'down', 'up', 'brass', 'down', 'brass', 'down', 'brass')[ch_i % 9]
+    cv = Canvas(background('neutral', accent=accent))
     s, dx, dy = _cam_for(tl, t)
     card = R.card_at(tl, t)
     i = max(k for k, r in enumerate(tl.runs) if r.start <= t)
@@ -194,6 +197,8 @@ def _segment(job):
     ci, t0, t1, path = job
     tl = _G.get('tl') or load(_G['pkg'])
     R._G['pkg'] = _G['pkg']
+    import ledger_upgrade.fixes as _FX
+    n_trunc0 = len(_FX.TRUNCATIONS)
     f0, f1 = int(round(t0 * FPS)), int(round(t1 * FPS))
     cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
            '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
@@ -214,7 +219,8 @@ def _segment(job):
     return {'from': round(t0, 2), 'to': round(t1, 2), 'frames': f1 - f0,
             'render_s': round(time.time() - t_start, 1), 'ffmpeg': rc,
             'taps': [(round(tt, 3), m) for tt, m in events],
-            'violations': violations}
+            'violations': violations,
+            'trunc': list(_FX.TRUNCATIONS[n_trunc0:])}   # P-1: truncations reach the report
 
 
 def main(argv=None):
@@ -289,11 +295,15 @@ def main(argv=None):
         run = tl.runs[max(0, min(a.thumb_run, len(tl.runs) - 1))]
         frame_final(tl, run.start + run.dur * 0.62, chrome=False).save(thumb_path, quality=92)
     frames = sum(r['frames'] for r in res)
+    all_trunc = [s for r in res for s in r.get('trunc', [])]      # P-1: from every worker
     report = {'duration_s': round(t1 - a.t_from, 2), 'frames': frames, 'size': f'{W}x{H}', 'fps': FPS,
               'taps': len(touch_taps), 'aim_taps': len(aim_taps),
               'render_s': round(time.time() - t_start, 1),
               'ms_per_frame': round(1000 * sum(r['render_s'] for r in res) / max(1, frames), 1),
               'audio_peak': audio_peak, 'audio_mode': audio_mode,
+              'narration_clock': 'edge-tts' if tl.use_tts else 'estimated-voice',   # P-1: the notebook gate reads this
+              'truncation_count': len(all_trunc),
+              'text_truncations': all_trunc[:200],
               'layout_violations': len(all_violations),
               'violations': all_violations[:800],
               'segments': [{'from': r['from'], 'to': r['to'], 'frames': r['frames'],

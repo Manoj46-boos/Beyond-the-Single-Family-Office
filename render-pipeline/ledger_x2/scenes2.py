@@ -388,11 +388,15 @@ def _ring_draw_x2(self, cv, L, t: float):
         x0, y0, x1, y1 = self.box
         ix0, iy0, ix1, iy1 = x0 + 10, y0 + 10, x1 - 10, y1 - 10
         sa = ramp(t, self.els[0]['t'] if self.els else 1.0, 0.5)
-        for i in range(6):
-            px = ix0 + (ix1 - ix0) * i / 5
-            L.line([(px, iy0 + 6), (px, iy1 - 6)], 'brass_hi', width=6, a=0.62 * sa)
-        for yy in (iy0 + (iy1 - iy0) * 0.16, iy0 + (iy1 - iy0) * 0.84):
-            L.line([(ix0, yy), (ix1, yy)], 'brass_hi', width=3.4, a=0.45 * sa)
+        # S-13: perimeter pickets — a fence around the deal, not a grid inside it
+        for i in range(9):
+            px = ix0 + (ix1 - ix0) * i / 8
+            L.line([(px, iy0 + 2), (px, iy0 + 26)], 'brass_hi', width=7, a=0.85 * sa)
+            L.line([(px, iy1 - 26), (px, iy1 - 2)], 'brass_hi', width=7, a=0.85 * sa)
+        for j in range(4):
+            py = iy0 + 26 + (iy1 - iy0 - 52) * j / 3
+            L.line([(ix0 + 2, py), (ix0 + 26, py)], 'brass_hi', width=7, a=0.85 * sa)
+            L.line([(ix1 - 26, py), (ix1 - 2, py)], 'brass_hi', width=7, a=0.85 * sa)
 
 
 RingScene.draw_content = _ring_draw_x2

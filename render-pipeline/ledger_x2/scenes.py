@@ -62,7 +62,7 @@ StatementScene.build = _stmt_build_x2
 
 def _stmt_draw_x2(self, cv, L, t: float):
     p = self.plan
-    k = ramp(t, 0.35, 0.8)
+    k = ramp(t, 0.12, 0.5)                   # S-12: the headline is readable inside the first half-second
     size = 190                                    # U11: 190 px statement headline, 2-line fit
     while size > 110 and len(wrap(p['lines'][0], font('display', 700, size), 1240)) > 2:
         size -= 2
@@ -181,7 +181,7 @@ def _host_draw_x2(self, cv, L, t: float):
         _prev_presenter_draw(self, cv, L, t)
         return
     if g == 'B':
-        k = ramp(t, 0.35, 0.8)
+        k = ramp(t, 0.12, 0.5)               # S-12: the close-up typography reads immediately
         L.text(BOARD_X0, 260, p['kicker'].upper(), 'ui', 800, 44, 'brass_deep', a=k, max_w=1180)
         size, lines = fit_size(p['big'], 'display', 700, 96, 1180, floor=56)
         for j, ln in enumerate(lines[:3]):
@@ -329,9 +329,6 @@ def _bars_draw_x2(self, cv, L, t: float):
                     while vs > 40 and text_width(lab, font('display', 700, vs)) > x1 - x0 - 20:
                         vs -= 2
                     L.text((x0 + x1) / 2, top + 56, lab, 'display', 700, vs, 'ivory', anchor='ms', a=a * dim)
-            if h < 80:
-                L.text((x0 + x1) / 2 + 130, top - 24, lab, 'display', 700, 46,
-                       tone_col(b.get('tone'), 'wall'), anchor='ms', a=a * dim)
             self.ripple(L, e, t)
         la = (0.2 + 0.8 * clamp01((t - e['t'] + 0.2) / 0.4)) if t >= e['t'] - 0.2 else 0.0
         if la > 0:
@@ -340,9 +337,51 @@ def _bars_draw_x2(self, cv, L, t: float):
                 L.text((x0 + x1) / 2, ty, ln, 'ui', 600, 40, 'ivory' if dim > 0.9 else 'muted',
                        anchor='ms', a=la * dim)
                 ty += 40
-            if b.get('tag'):
-                L.text((x0 + x1) / 2, 768.0, b['tag'], 'ui', 600, 40, 'brass_hi', anchor='ms',
-                       a=la * dim, max_w=300)
+    # A-05b: short-bar value labels drawn AFTER every bar fill — no fill can overpaint a value
+    for i, (e, b) in enumerate(zip(self.els[:len(bars)], bars)):
+        x0, _y0, x1, _y1 = e['rect']
+        h = self.bar_h(i, t)
+        a = (0.2 + 0.8 * clamp01((t - e['t'] + 0.2) / 0.4)) if t >= e['t'] - 0.2 else 0.0
+        dim = 0.75 if (act != i and t > e['t'] + 3) else 1.0
+        if a <= 0 or h <= 0 or h >= 96 or b.get('tag'):   # tagged bars carry the value in their plate
+            continue
+        u = clamp01((t - e.get('pop_t', e['t'])) / 0.9)
+        vlab = max(0.0, bars[i]['value'] * ease_out_back(u, 0.9))
+        unit = '%' if b.get('fmt') == '{}%' else (b.get('unit') or '')
+        lab = PR._fmt_val(vlab)[:-1] + unit if unit else PR._fmt_val(vlab)
+        top = self.base_y - h
+        # S-06: centred ABOVE the bar — the post-pass guarantees no fill can overpaint it
+        L.text((x0 + x1) / 2, top - 24, lab, 'display', 700, 46, tone_col(b.get('tone'), 'wall'),
+               anchor='ms', a=a * dim, claim=False)
+    # A-05a: bar tags ride ABOVE their bar in a solid ivory plate — the bottom band
+    # keeps only the label lines and the SOURCE line (no more three-layer collision)
+    for i, (e, b) in enumerate(zip(self.els[:len(bars)], bars)):
+        if not b.get('tag'):
+            continue
+        x0, _y0, x1, _y1 = e['rect']
+        la = ramp(t, e['t'] + 1.2, 0.5)
+        if la <= 0:
+            continue
+        top = self.base_y - self.bar_h(i, t)
+        h = self.bar_h(i, t)
+        tw = text_width(b['tag'], font('ui', 600, 40))
+        if h < 96:                                    # short bar: the value lives in its own plate line
+            u = clamp01((t - e.get('pop_t', e['t'])) / 0.9)
+            vlab = max(0.0, bars[i]['value'] * ease_out_back(u, 0.9))
+            unit = '%' if b.get('fmt') == '{}%' else (b.get('unit') or '')
+            lab = PR._fmt_val(vlab)[:-1] + unit if unit else PR._fmt_val(vlab)
+            tw = max(tw, text_width(lab, font('display', 700, 44))) + 24
+            L.rrect((x0 + x1) / 2 - tw / 2 - 16, top - 86, (x0 + x1) / 2 + tw / 2 + 16, top - 20,
+                    8, fill='ivory', a=0.96)
+            L.text((x0 + x1) / 2, top - 62, lab, 'display', 700, 44,
+                   tone_col(b.get('tone'), 'wall'), anchor='ms', a=0.95, claim=False)
+            L.text((x0 + x1) / 2, top - 32, b['tag'], 'ui', 600, 36, 'brass_deep',
+                   anchor='ms', a=0.95, claim=False)
+        else:
+            L.rrect((x0 + x1) / 2 - tw / 2 - 16, top - 60, (x0 + x1) / 2 + tw / 2 + 16, top - 20,
+                    8, fill='ivory', a=0.96)
+            L.text((x0 + x1) / 2, top - 34, b['tag'], 'ui', 600, 40, 'brass_deep', anchor='ms',
+                   a=0.95, claim=False)
     if self.stat:
         e = self.els[-1]
         a = self.card(cv, L, e, t, fill='navy', radius=16, outline='brass')

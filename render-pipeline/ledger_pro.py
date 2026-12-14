@@ -681,7 +681,8 @@ def _myth_draw_pro(self, cv, L, t: float):
                 length = tw * (struck - 1 + prog) / max(1, len(flaws))
                 lx = (x0 + x1) / 2 - tw / 2
                 yc = y0 + 64                                       # ONE pass through the glyphs
-                L.line([(lx, yc), (lx + length, yc)], 'down', width=7, a=0.85)
+                # S-14: lighter ink so the struck claim stays readable underneath
+                L.line([(lx, yc), (lx + length, yc)], 'down', width=6, a=0.62)
             if p.get('origin'):
                 L.text(x0 + 40, y1 - 14, p['origin'], 'ui', 600, 40, 'ink_soft',
                        a=ramp(t, m['t'] + 1.2, 0.6), max_w=x1 - x0 - 80)

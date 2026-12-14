@@ -170,7 +170,7 @@ class NetworkScene(Scene):
             x, y = self.sat_pos[i]
             self.el(f'sat{i}', (x - 138, y - 138, x + 138, y + 138), ts[i + 1], pose=None)
         self.soft_t = ts[-1]
-        self.soft_rect = (BOARD_X0, 680.0, 1000.0, 812.0)
+        self.soft_rect = (BOARD_X0, 694.0, 1000.0, 812.0)   # S-19: 14 px clear of the hub_sub descenders
         self.presenter(CLOSE_X, 1.3)
 
     def draw_content(self, cv, L, t: float):
@@ -298,7 +298,7 @@ class RingScene(Scene):
         if u > 0:
             L.line([self.border_point(i / 160 * u) for i in range(161)], 'brass_hi', width=8)
         if u >= 1:
-            L.rrect(*self.box, 18, fill='ivory', a=0.07)
+            L.rrect(*self.box, 18, fill='ivory', a=0.16)   # S-13: the interior must read as a zone
         a = ramp(t, self.inside_t, 0.5)
         if a > 0:
             cv.claim('inside', self.ins_rect)
@@ -351,7 +351,8 @@ class MythScene(Scene):
                     if t > s['t']:
                         k = ramp(t, s['t'], 0.35)
                         y = y0 + 44 + i * 40
-                        L.line([(x0 + 60 + i * 40, y + 100), (x0 + 60 + i * 40 + (x1 - x0 - 160) * k, y - 16)], 'down', width=12, a=0.85)
+                        # S-14: strikes stay readable — lighter ink, the text still reads
+                        L.line([(x0 + 60 + i * 40, y + 100), (x0 + 60 + i * 40 + (x1 - x0 - 160) * k, y - 16)], 'down', width=10, a=0.62)
         for i, (e, s) in enumerate(zip(self.els[1:], p['items'])):
             a = self.card(cv, L, e, t, fill='navy', radius=16)
             if a > 0:
