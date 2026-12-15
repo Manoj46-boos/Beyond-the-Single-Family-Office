@@ -680,9 +680,11 @@ def _myth_draw_pro(self, cv, L, t: float):
                 prog = ease_out_cubic(clamp01((t - last_t) / 0.5))
                 length = tw * (struck - 1 + prog) / max(1, len(flaws))
                 lx = (x0 + x1) / 2 - tw / 2
-                yc = y0 + 64                                       # ONE pass through the glyphs
+                # VFX review F-30: at the baseline the strike turned "70%" into a "9" at
+                # feed scale; the rule crosses the upper third so the digits stay legible
+                yc = y0 + 44                                       # ONE pass through the glyphs
                 # S-14: lighter ink so the struck claim stays readable underneath
-                L.line([(lx, yc), (lx + length, yc)], 'down', width=6, a=0.62)
+                L.line([(lx, yc), (lx + length, yc)], 'down', width=5, a=0.55)
             if p.get('origin'):
                 L.text(x0 + 40, y1 - 14, p['origin'], 'ui', 600, 40, 'ink_soft',
                        a=ramp(t, m['t'] + 1.2, 0.6), max_w=x1 - x0 - 80)

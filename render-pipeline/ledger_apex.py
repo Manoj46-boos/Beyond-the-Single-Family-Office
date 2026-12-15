@@ -143,8 +143,10 @@ def _header_apex(self, cv, L, t: float, title, kicker, y: float = 178.0, size: i
     k = ramp(t, 0.15, 0.6)
     if k > 0:
         w = min(text_width(lines[0], font('display', 700, size2)), mw)
-        L.rrect(x, y + size2 + 18, x + w * ease_out_cubic(k), y + size2 + 24, 5,
-                fill=_ACCENT_HI[acc], a=0.85 * k)
+        # VFX review F-16: coral in the cost/governance chapters read as a redaction bar;
+        # 4 px at 45% alpha keeps it a quiet chapter accent (Plain Bagel-style restraint)
+        L.rrect(x, y + size2 + 18, x + w * ease_out_cubic(k), y + size2 + 22, 4,
+                fill=_ACCENT_HI[acc], a=0.45 * k)
 
 
 Scene.header = _header_apex
@@ -317,10 +319,12 @@ def _end_draw_apex(self, cv, L, t: float):
         return
     e = self.sub
     x0, y0, x1, y1 = e['rect']
-    u = clamp01(((t - 3.0) % 2.6) / 0.9)
+    # VFX review F-19: a ring every 2.6 s read as a loading spinner; 4.0 s period with a
+    # longer, softer fade reads as a designed loop (Two Cents end-card grammar)
+    u = clamp01(((t - 3.0) % 4.0) / 1.1)
     if u < 1.0:
         L.circle((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 * (0.55 + 0.5 * ease_out_cubic(u)),
-                 outline='brass_hi', width=4, a=(1 - u) * 0.7)
+                 outline='brass_hi', width=4, a=(1 - u) * 0.45)
     if int((t - 3.0) / 3.2) % 2:
         self.ch.look_at(1400, 470)
     else:

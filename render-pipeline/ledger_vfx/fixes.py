@@ -138,11 +138,17 @@ def _rows_draw_vfx(self, cv, L, t: float):
             sub = table[idx][2]
         size = 38
         f = font('ui', 700, size)
+        # VFX review F-05: for the non-ladder tables this bright label duplicates the
+        # pro layer's faint ghost title on the same row (double text). One grammar:
+        # the ladder keeps its tier label; other tables keep plate + sub only.
+        if b0['type'] != 'decisionLadder':
+            size = 0
         while size > 30 and text_width(lab, f) > 300:
             size -= 2
             f = font('ui', 700, size)
-        lw = text_width(lab, f)
-        L.text(x0 + 28, (y0 + y1) / 2 + 14, lab, 'ui', 700, size, 'ivory2', a=a * 1.5, claim=False)
+        lw = text_width(lab, f) if size else 0
+        if size:
+            L.text(x0 + 28, (y0 + y1) / 2 + 14, lab, 'ui', 700, size, 'ivory2', a=a * 1.5, claim=False)
         # the cost column only when it is a short figure, never prose (F-03 fix pass)
         cost = table[idx][3] if (b0['type'] == 'decisionLadder' and len(table[idx]) > 3) else ''
         cost_w = 0
@@ -162,10 +168,12 @@ def _rows_draw_vfx(self, cv, L, t: float):
     w = text_width(label, f) + 40
     a = 0.8 * ramp(t, 0.8, 0.5)
     if a > 0:
-        ctx_bottom = max((ce['rect'][3] for ce in getattr(self, 'ctx_els', [])), default=0.0)
-        y0c = min(BOARD_Y1 - 52.0, (ctx_bottom + 14.0) if ctx_bottom else 96.0)
-        L.rrect(BOARD_X0, y0c, BOARD_X0 + w, y0c + 46, 9, fill='navy2', outline='rim', width=2, a=a)
-        L.text(BOARD_X0 + 20, y0c + 30, label, 'ui', 800, 30, 'muted', a=a, claim=False)
+        # VFX review F-05 (second collision): at the board bottom the chip overlapped the
+        # ghost rows' sub text on tier beats; the stage column above the figure is free
+        # of rows, exhibits and the caption band, so the chip lives there (x2's S5 rule:
+        # progress chips belong in the stage column)
+        L.rrect(96, 150, 96 + w, 196, 9, fill='navy2', outline='rim', width=2, a=a)
+        L.text(116, 180, label, 'ui', 800, 30, 'muted', a=a, claim=False)
 
 
 RowsScene.draw_content = _rows_draw_vfx
@@ -336,8 +344,10 @@ def _scene_draw_vfx(self, cv, t_abs: float):
     if ov is not None:
         cv.cam_scale, cv.cam_dx, cv.cam_dy = ov
     else:
-        cv.cam_scale = 1.0 + 0.03 * ease_in_out(u) + 0.018 * math.sin(2 * math.pi * u)
-        cv.cam_dx, cv.cam_dy = 2.4 * math.sin(2 * math.pi * t / 9.0), 0.0
+        # VFX review F-24: calm the scene-space wobble (1.8% -> 0.6%, drift 2.4 -> 1.0 px)
+        # so anchor numbers hold near-still between punches
+        cv.cam_scale = 1.0 + 0.03 * ease_in_out(u) + 0.006 * math.sin(2 * math.pi * u)
+        cv.cam_dx, cv.cam_dy = 1.0 * math.sin(2 * math.pi * t / 9.0), 0.0
     L = cv.layer()
     if self.ch is not None:
         k = self.ch.scale

@@ -115,15 +115,17 @@ def _arm_x2(self, L, i: int, a: float):
     if aim_mode:
         phase = self.t - getattr(h, 'gesture_t0', -9.0)
         aim = getattr(h, 'aim_at', None) or h.gesture_to
-        # U14: the 2-frame brass arc flash landing ON the element
-        if aim and -0.033 <= (phase - TAP_HIT) <= 0.10:
+        # U14: the brass arc flash landing ON the element
+        # VFX review F-17: the 0.13 s window was subliminal at 30 fps and far targets lost
+        # their sight-line; 0.20 s with a wider, stronger arc keeps the landing legible
+        if aim and -0.033 <= (phase - TAP_HIT) <= 0.17:
             ax, ay = float(aim[0]), float(aim[1])
-            u = clamp01((phase - TAP_HIT) / 0.10)
+            u = clamp01((phase - TAP_HIT) / 0.17)
             rr = 18 + 26 * ease_out_cubic(u)
             dxx, dyy = getattr(h, 'dir', (1.0, 0.0))
             a0 = math.degrees(math.atan2(dyy, dxx))
             L.arc(ax - rr, ay - rr, ax + rr, ay + rr, a0 - 52, a0 + 52, 'brass_hi',
-                  width=4.0, a=(1.0 - u) * 0.9)
+                  width=6.0, a=((1.0 - u) ** 0.5) * 0.95)
     # S8: a crisp ink contour around every hand disc so skin reads on ivory cards
     hx, hy = h.sx.x, h.sy.x
     if getattr(h, 'gesture_to', None) is not None or abs(self.speed) > 6:

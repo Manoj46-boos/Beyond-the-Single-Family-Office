@@ -351,8 +351,11 @@ def _bars_draw_x2(self, cv, L, t: float):
         lab = PR._fmt_val(vlab)[:-1] + unit if unit else PR._fmt_val(vlab)
         top = self.base_y - h
         # S-06: centred ABOVE the bar — the post-pass guarantees no fill can overpaint it
+        # VFX review F-11: the plate was invisible to the claim checker (claim=False);
+        # the value text now registers its own bbox so collisions with neighbour plates
+        # are caught by the same gate as everything else
         L.text((x0 + x1) / 2, top - 24, lab, 'display', 700, 46, tone_col(b.get('tone'), 'wall'),
-               anchor='ms', a=a * dim, claim=False)
+               anchor='ms', a=a * dim)
     # A-05a: bar tags ride ABOVE their bar in a solid ivory plate — the bottom band
     # keeps only the label lines and the SOURCE line (no more three-layer collision)
     for i, (e, b) in enumerate(zip(self.els[:len(bars)], bars)):
@@ -371,17 +374,23 @@ def _bars_draw_x2(self, cv, L, t: float):
             unit = '%' if b.get('fmt') == '{}%' else (b.get('unit') or '')
             lab = PR._fmt_val(vlab)[:-1] + unit if unit else PR._fmt_val(vlab)
             tw = max(tw, text_width(lab, font('display', 700, 44))) + 24
-            L.rrect((x0 + x1) / 2 - tw / 2 - 16, top - 86, (x0 + x1) / 2 + tw / 2 + 16, top - 20,
-                    8, fill='ivory', a=0.96)
-            L.text((x0 + x1) / 2, top - 62, lab, 'display', 700, 44,
-                   tone_col(b.get('tone'), 'wall'), anchor='ms', a=0.95, claim=False)
-            L.text((x0 + x1) / 2, top - 32, b['tag'], 'ui', 600, 36, 'brass_deep',
-                   anchor='ms', a=0.95, claim=False)
+            # VFX review F-11: the plate joins the claim log and the texts draw inside
+            # a container, so plate-vs-neighbour and text-vs-plate are both checked
+            prect = ((x0 + x1) / 2 - tw / 2 - 16, top - 90, (x0 + x1) / 2 + tw / 2 + 16, top - 14)
+            cv.claim(e['key'] + '-plate', prect)
+            with cv.container(e['key'] + '-plate', prect):
+                L.rrect(prect[0], prect[1], prect[2], prect[3], 8, fill='ivory', a=0.96)
+                L.text((x0 + x1) / 2, top - 62, lab, 'display', 700, 44,
+                       tone_col(b.get('tone'), 'wall'), anchor='ms', a=0.95)
+                L.text((x0 + x1) / 2, top - 32, b['tag'], 'ui', 600, 36, 'brass_deep',
+                       anchor='ms', a=0.95)
         else:
-            L.rrect((x0 + x1) / 2 - tw / 2 - 16, top - 60, (x0 + x1) / 2 + tw / 2 + 16, top - 20,
-                    8, fill='ivory', a=0.96)
-            L.text((x0 + x1) / 2, top - 34, b['tag'], 'ui', 600, 40, 'brass_deep', anchor='ms',
-                   a=0.95, claim=False)
+            prect = ((x0 + x1) / 2 - tw / 2 - 16, top - 60, (x0 + x1) / 2 + tw / 2 + 16, top - 14)
+            cv.claim(e['key'] + '-plate', prect)
+            with cv.container(e['key'] + '-plate', prect):
+                L.rrect(prect[0], prect[1], prect[2], prect[3], 8, fill='ivory', a=0.96)
+                L.text((x0 + x1) / 2, top - 34, b['tag'], 'ui', 600, 40, 'brass_deep', anchor='ms',
+                       a=0.95)
     if self.stat:
         e = self.els[-1]
         a = self.card(cv, L, e, t, fill='navy', radius=16, outline='brass')

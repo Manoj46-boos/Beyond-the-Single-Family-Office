@@ -105,9 +105,10 @@ def _scene_draw_boost(self, cv, t_abs: float):
         cv.cam_scale, cv.cam_dx, cv.cam_dy = ov
     else:
         u = clamp01(t / max(1e-3, self.dur))
-        # A-01: the camera always breathes — slow push in, settle out, so no shot is static
-        cv.cam_scale = 1.0 + 0.03 * ease_in_out(u) + 0.018 * math.sin(2 * math.pi * u)
-        cv.cam_dx, cv.cam_dy = 2.4 * math.sin(2 * math.pi * t / 9.0), 0.0
+        # A-01 breathe, calmed per VFX review F-24: wobble 1.8% -> 0.6%, drift 2.4 -> 1.0 px
+        # (premium explainers hold deliberate stillness on anchor numbers)
+        cv.cam_scale = 1.0 + 0.03 * ease_in_out(u) + 0.006 * math.sin(2 * math.pi * u)
+        cv.cam_dx, cv.cam_dy = 1.0 * math.sin(2 * math.pi * t / 9.0), 0.0
     L = cv.layer()
     if self.ch is not None:
         k = self.ch.scale
@@ -866,31 +867,12 @@ def _chip_window(tl, t: float) -> bool:
 
 
 def _frame_final_boost(tl, t: float, chrome: bool = True):
-    img = _prev_frame_final(tl, t, chrome)
-    if _chip_window(tl, t):
-        # U-15c: rebuild the chrome band from the frame itself - per-column median of the
-        # WALL pixels only (lum < 60), which carries the chapter tint, the vignette AND the
-        # light-sweep gradient exactly; then re-add the exact grain plate. Feathered edges.
-        import numpy as np
-        from ledger_premium.upgrades import _GRAIN_ADD
-        x0, y0, x1, y1 = 860, 22, 1868, 92
-        reg = np.asarray(img).astype(np.float32)[y0:y1, x0:x1]
-        lum = reg.mean(axis=2)
-        wall = lum < 60.0
-        cols = np.empty((reg.shape[1], 3), np.float32)
-        for cx in range(reg.shape[1]):
-            m = wall[:, cx]
-            cols[cx] = np.median(reg[:, cx][m], axis=0) if m.sum() >= 10 else np.median(reg[:, cx], axis=0)
-        patch = cols[None, :, :] + _GRAIN_ADD[int(t * FPS) % 4][y0:y1, x0:x1].astype(np.float32)
-        arr = np.asarray(img).astype(np.float32)
-        # feathered mask: 10 px ramp at every edge so no seam is visible
-        hh, ww = y1 - y0, x1 - x0
-        ramp_x = np.minimum(np.arange(ww) / 10.0, np.arange(ww)[::-1] / 10.0)
-        ramp_y = np.minimum(np.arange(hh) / 10.0, np.arange(hh)[::-1] / 10.0)
-        alpha = np.clip(np.minimum(ramp_x[None, :], ramp_y[:, None]), 0.0, 1.0)[..., None]
-        arr[y0:y1, x0:x1] = arr[y0:y1, x0:x1] * (1 - alpha) + np.clip(patch, 0, 255) * alpha
-        img = Image.fromarray(arr.astype(np.uint8), 'RGB')
-    return img
+    # VFX review F-10: the per-column median patch that erased the chrome band during
+    # the UP NEXT chip window left a visible texture seam at the feathered edges. The
+    # chip (x 96..560) and the right-aligned chrome (ends at x 1848) never overlap, so
+    # the band keeps its natural wall pixels and the chrome simply stays visible
+    # (benchmark: persistent brand chrome through inserts - How Money Works).
+    return _prev_frame_final(tl, t, chrome)
 
 
 RU.frame_final = _frame_final_boost

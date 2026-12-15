@@ -565,10 +565,13 @@ def _bars_build3(self):
     if not self.stat and not p.get('footnote') and len(p['bars']) <= 3:
         n = len(p['bars'])
         bw = 240.0 if n <= 2 else 180.0
-        span = (n - 1) * 250.0 + bw
+        # VFX review F-27: a 10 px gutter made a 2-bar before/after read as one block;
+        # 300 px pitch gives the pair a clear 60 px separation (Modern MBA comparison bars)
+        pitch = 300.0 if n <= 2 else 250.0
+        span = (n - 1) * pitch + bw
         x0g = max(BOARD_X0 + 40.0, 960.0 - span / 2)
         for i, e in enumerate(self.els[:n]):
-            cx = x0g + i * 250.0 + bw / 2
+            cx = x0g + i * pitch + bw / 2
             e['rect'] = (cx - bw / 2, e['rect'][1], cx + bw / 2, e['rect'][3])
         self.bw = bw
 
