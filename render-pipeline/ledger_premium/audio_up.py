@@ -131,7 +131,9 @@ def _whoosh(n_at: int, seg_n: int) -> np.ndarray:
     wn = rng.standard_normal(seg_n).astype(np.float32)
     dark = np.convolve(wn, np.ones(96, dtype=np.float32) / 96.0, mode='same')
     mix = np.linspace(0.85, 0.15, seg_n, dtype=np.float32)
-    env = np.sin(np.pi * np.arange(seg_n, dtype=np.float32) / max(1, seg_n - 1)) ** 1.6
+    # BUGFIX: sin() goes negative over half the sweep; a negative base to a fractional
+    # power is NaN, which poisoned every whoosh after its midpoint. Clamp to >= 0.
+    env = np.maximum(np.sin(np.pi * np.arange(seg_n, dtype=np.float32) / max(1, seg_n - 1)), 0.0) ** 1.6
     return (wn * mix + dark * (1.0 - mix)) * env
 
 
@@ -208,6 +210,10 @@ def build_audio_chunked(tl: T.Timeline, tap_events, beds_dir: str | None,
                 lo, hi = max(a, 0), b0
                 if hi > lo:
                     out[lo:hi] += _whoosh(s, hi - lo) * 0.045
+            # BUGFIX: report the true peak (Python max() keeps 0.0 when NaN arrives,
+            # which falsely reported audio_peak 0 on a full-NaN chunk) and never
+            # write NaN samples into the wav.
+            out = np.nan_to_num(out, nan=0.0, posinf=32767.0 / 32768.0, neginf=-32767.0 / 32768.0)
             peak = max(peak, float(np.abs(out).max()))
             st = np.clip(np.stack([out, out], axis=1) * 32768.0, -32768, 32767).astype(np.int16)
             fh.writeframes(st.tobytes())
