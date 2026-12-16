@@ -85,7 +85,7 @@
      "sceneKey": "open-agenda",
      "type": "agendaStack",
      "props": {
-      "title": "THE NEXT 20 MINUTES",
+      "title": "THE NEXT 20-ODD MINUTES",
       "items": [
        {
         "n": "01",
