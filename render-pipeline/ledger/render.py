@@ -99,7 +99,13 @@ def frame(tl: T.Timeline, t: float, chrome: bool = True):
         if card is None:
             ch = next((c for c in tl.chapters if c['start'] <= t < c['end']), tl.chapters[-1])
             L = cv.layer()
-            L.text(1848, 60, f"CHAPTER {ch['index'] + 1} / 9  ·  {ch['title']}".upper(), 'ui', 700, 40, 'ink_faint', anchor='rs', claim=False)
+            # P-3: the chip must never overflow the left frame edge on long chapter
+            # titles (it used to render as "PTER 6 / 9 ..."): shrink to a 30 px floor.
+            chip = f"CHAPTER {ch['index'] + 1} / 9  ·  {ch['title']}".upper()
+            cfs = 40
+            while cfs > 30 and text_width(chip, font('ui', 700, cfs)) > 1848 - 96:
+                cfs -= 2
+            L.text(1848, 60, chip, 'ui', 700, cfs, 'ink_faint', anchor='rs', claim=False)
             L.commit()
         caption(cv, t)
     img = cv.rgb()

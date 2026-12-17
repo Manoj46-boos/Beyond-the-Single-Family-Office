@@ -62,8 +62,11 @@ def _header_final(self, cv, L, t: float, title: str | None, kicker: str | None, 
         if len(kls) == 1:
             L.text(x, 114.0 + (1 - k) * 14, kls[0], 'ui', 700, fsize, 'brass_hi', a=k, key='kicker')
         else:
+            # review fix: the 2-line band's first line breached the safe area by 4 px
+            # (claim top 44 < 48); 6 px down and 2 px smaller keeps it inside without
+            # touching the title band
             for j, ln in enumerate(kls[:2]):
-                L.text(x, 84.0 + j * 34 + (1 - k) * 14, ln, 'ui', 700, 34, 'brass_hi', a=k, key=f'kicker{j}')
+                L.text(x, 90.0 + j * 32 + (1 - k) * 14, ln, 'ui', 700, 32, 'brass_hi', a=k, key=f'kicker{j}')
     if title:
         size, lines = fit_size(title, 'display', 700, size, max_w, floor=48)
         lines = lines[:lines_max]

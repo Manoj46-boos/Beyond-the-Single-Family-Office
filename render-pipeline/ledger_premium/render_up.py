@@ -280,8 +280,12 @@ def main(argv=None):
     # BUGFIX: `-shortest` with `-c:v copy` truncated the video stream (a 20 s excerpt
     # came out 11.87 s). The wav is built to exactly the film length, so the flag is
     # removed; `-t` still caps both streams to the excerpt window.
+    # BUGFIX (review P-2): `-ss` sought the ALREADY excerpt-local inputs by the
+    # absolute film offset, so any render with --from > 0 sought past the video's
+    # end and the final MP4 shipped audio-only (no video stream). Both inputs are
+    # excerpt-local, so the seek is simply dropped; `-t` keeps capping the window.
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', silent, '-i', wav,
-                    '-ss', f'{a.t_from:.3f}', '-t', f'{t1 - a.t_from:.3f}',
+                    '-t', f'{t1 - a.t_from:.3f}',
                     '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
                     '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000',
                     '-movflags', '+faststart', final], check=True)
