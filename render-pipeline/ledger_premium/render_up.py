@@ -280,8 +280,12 @@ def main(argv=None):
     # BUGFIX: `-shortest` with `-c:v copy` truncated the video stream (a 20 s excerpt
     # came out 11.87 s). The wav is built to exactly the film length, so the flag is
     # removed; `-t` still caps both streams to the excerpt window.
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', silent, '-i', wav,
-                    '-ss', f'{a.t_from:.3f}', '-t', f'{t1 - a.t_from:.3f}',
+    # E1 (mux repair): the wav is full-film length while the video is excerpt-length,
+    # so an OUTPUT-side `-ss` seeks past the video and ffmpeg ships an audio-only file
+    # (reproduced on 3.5 s and 32 s excerpts). Seek the AUDIO input only.
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', silent,
+                    '-ss', f'{a.t_from:.3f}', '-i', wav,
+                    '-t', f'{t1 - a.t_from:.3f}',
                     '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
                     '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000',
                     '-movflags', '+faststart', final], check=True)
