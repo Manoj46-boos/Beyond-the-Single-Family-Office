@@ -548,6 +548,15 @@ def _scene_draw_final(self, cv, t_abs: float):
     nxt = next((c for c in tl.chapters if c['index'] == cur['index'] + 1), None)
     if nxt is None:
         return
+    # E2 (ledger_elite review): same guard as the x2 chip — skip when the
+    # composited top band already holds bright scene content.
+    _band = np.asarray(cv.frame.crop((88, 36, 1060, 118)))
+    if _band.shape[2] == 4:
+        _busy = int(((_band[:, :, 3] > 160) & (_band[:, :, :3].min(axis=2) > 140)).sum())
+    else:
+        _busy = int((_band.min(axis=2) > 140).sum())
+    if _busy > 500:
+        return
     u = clamp01((t_abs - mid) / 0.4) * clamp01((mid + 3.2 - t_abs) / 0.4)
     L = cv.layer()
     label = 'UP NEXT  ·  ' + nxt['title'].upper()

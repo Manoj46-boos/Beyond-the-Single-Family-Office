@@ -293,6 +293,18 @@ def _scene_draw_grading(self, cv, t_abs: float):
     nxt = next((c for c in tl.chapters if c['index'] == cur['index'] + 1), None)
     if nxt is None:
         return
+    # E2 (ledger_elite review): the chip must never overprint the statement
+    # headline — 190 px ascenders reach y~64, inside this slot. Skip when the
+    # composited band already holds bright scene content (pixel-true check).
+    _band = cv.frame.crop((88, 36, 620, 132))
+    _ba = _band.getchannel('A').getdata() if _band.mode == 'RGBA' else None
+    _bl = _band.convert('L').getdata()
+    if _ba is not None:
+        _busy = sum(1 for av, lv in zip(_ba, _bl) if av > 160 and lv > 140)
+    else:
+        _busy = sum(1 for lv in _bl if lv > 140)
+    if _busy > 500:
+        return
     uchip = clamp01((t_abs - mid) / 0.4) * clamp01((mid + 3.2 - t_abs) / 0.4)
     L2 = cv.layer()
     label = 'UP NEXT  ·  ' + nxt['title'].upper()
