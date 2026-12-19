@@ -168,7 +168,11 @@ def build_audio_chunked(tl: T.Timeline, tap_events, beds_dir: str | None,
         else:
             evs.append((float(x), 'hard'))
     evs = sorted(evs)
-    whooshes = [int(round(run.start * SR)) for run in tl.runs if run.start > 0.3]
+    if os.environ.get('LEDGER_WHOOSH_CARDS'):       # U6/A-2/K-3: a whoosh per chapter card,
+        _card_ts = [ch['card']['t'] for ch in tl.chapters if ch['card']]   # not per scene run
+        whooshes = [int(round(ts * SR)) for ts in _card_ts if ts > 0.3]
+    else:
+        whooshes = [int(round(run.start * SR)) for run in tl.runs if run.start > 0.3]
     peak = 0.0
     env_carry = 0.0
     with wave.open(wav_path, 'wb') as fh:

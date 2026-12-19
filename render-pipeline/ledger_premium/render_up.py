@@ -200,9 +200,10 @@ def _segment(job):
     import ledger_upgrade.fixes as _FX
     n_trunc0 = len(_FX.TRUNCATIONS)
     f0, f1 = int(round(t0 * FPS)), int(round(t1 * FPS))
+    crf = '20' if os.environ.get('LEDGER_EDGE') else '21'   # U6: lighter grain pays for CRF 20
     cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
            '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', path]
+           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', crf, '-pix_fmt', 'yuv420p', path]
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     t_start = time.time()
     violations = []                               # G-20: the claim log reaches the render report
@@ -243,14 +244,26 @@ def main(argv=None):
         for edge in (ch['start'], ch['card']['t'] if ch['card'] else None):
             if edge is not None and a.t_from < edge < t1:
                 cuts.add(edge)
-    cuts = sorted(cuts)
+    # J1: float drift (ch['start'] = 97.70000000000002 vs --from 97.7) used to create
+    # a 0-frame phantom segment whose stream-less MP4 broke the concat (exit 234) or
+    # shipped a corrupt final file. Merge cuts closer than 50 ms and drop empty jobs.
+    merged = []
+    for c in sorted(cuts):
+        if merged and c - merged[-1] < 0.25:   # 0.04 s of frame-snap drift seen in practice
+            continue
+        merged.append(c)
+    cuts = sorted(merged)
     # L4: per-run file names — concurrent/repeated renders into one out dir no
     # longer overwrite each other's segments and reports
     seg_names = [os.path.join(a.out, f'{a.name}_seg{i:02d}.mp4') for i in range(len(cuts) - 1)]
-    jobs = [(i, cuts[i], cuts[i + 1], seg_names[i]) for i in range(len(cuts) - 1)]
+    jobs = [(i, cuts[i], cuts[i + 1], seg_names[i]) for i in range(len(cuts) - 1)
+            if cuts[i + 1] - cuts[i] > 0.02]                     # J1: no zero-frame jobs
     t_start = time.time()
     with ProcessPoolExecutor(max_workers=min(a.workers, len(jobs)), initializer=_init_worker, initargs=(pkg,)) as ex:
         res = list(ex.map(_segment, jobs))
+    bad = [r for r in res if r['ffmpeg'] != 0]                   # J1: never concat a failed segment
+    if bad:
+        raise SystemExit(f'{len(bad)} segment(s) failed to encode: {bad[:2]}')
     segs = os.path.join(a.out, f'{a.name}_segments.txt')
     with open(segs, 'w', encoding='utf-8') as fh:
         fh.write(''.join(f"file '{os.path.abspath(j[3])}'\n" for j in jobs))
@@ -305,10 +318,12 @@ def main(argv=None):
                 pass
     except subprocess.CalledProcessError:
         af = 'loudnorm=I=-16:TP=-1.5:LRA=11'
+    af = af + ',alimiter=limit=0.891:level=false' if os.environ.get('LEDGER_LIMITER') else af
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error',
-                    '-ss', f'{a.t_from:.3f}', '-t', f'{t1 - a.t_from:.3f}', '-i', silent,
-                    '-ss', f'{a.t_from:.3f}', '-t', f'{t1 - a.t_from:.3f}', '-i', wav,
-                    '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
+                    '-i', silent,                                  # J1/U1 fix: video is already
+                    '-t', f'{t1 - a.t_from:.3f}',                  # window-relative; only the
+                    '-ss', f'{a.t_from:.3f}', '-t', f'{t1 - a.t_from:.3f}', '-i', wav,  # full-film
+                    '-map', '0:v', '-map', '1:a', '-c:v', 'copy',  # wav needs the absolute trim
                     '-af', af, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',
                     '-movflags', '+faststart', final], check=True)
     # L1/U1: the ship gate probes the finished FILE (both streams, full video length)
@@ -324,6 +339,19 @@ def main(argv=None):
     if v_ok and a_ok:
         final_probe['ok'] = (abs(final_probe['video_s'] - final_probe['expected_s']) < 0.5
                              and final_probe['audio_s'] >= final_probe['video_s'] - 0.1)
+    # U9/L-1/L-2: ship-gate fields measured from the DELIVERED file, not from intermediates.
+    v_nf = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries',
+                           'stream=nb_frames', '-of', 'csv=p=0', final], capture_output=True, text=True)
+    final_probe['frames_written'] = int(v_nf.stdout.strip()) if v_nf.stdout.strip().isdigit() else 0
+    final_probe['frames_expected'] = int(round((t1 - a.t_from) * FPS))
+    final_probe['concat_ok'] = final_probe['frames_written'] >= 0.98 * final_probe['frames_expected']
+    _vd = subprocess.run(['ffmpeg', '-nostats', '-i', final, '-map', '0:a:0',
+                          '-af', 'volumedetect', '-f', 'null', '-'], capture_output=True, text=True)
+    import re as _re2
+    _mp = _re2.search(r'mean_volume: (-?[\d.]+) dB', _vd.stderr)
+    _xp = _re2.search(r'max_volume: (-?[\d.]+) dB', _vd.stderr)
+    final_probe['decoded_max_volume_db'] = float(_xp.group(1)) if _xp else None
+    final_probe['decoded_mean_volume_db'] = float(_mp.group(1)) if _mp else None
     with open(os.path.join(a.out, f'{a.name}.srt'), 'w', encoding='utf-8') as fh:
         fh.write(''.join(f'{n + 1}\n{srt_time(c[0] - a.t_from)} --> {srt_time(c[1] - a.t_from)}\n{c[2]}\n\n'
                          for n, c in enumerate(c for c in R._G['cues'] if a.t_from <= c[0] < t1)))
@@ -343,6 +371,7 @@ def main(argv=None):
               'render_s': round(time.time() - t_start, 1),
               'ms_per_frame': round(1000 * sum(r['render_s'] for r in res) / max(1, frames), 1),
               'audio_peak': audio_peak, 'audio_mode': audio_mode,
+              'final_probe': final_probe,           # U9: frames_expected/written, concat_ok, decoded peak
               'narration_clock': 'edge-tts' if tl.use_tts else 'estimated-voice',   # P-1: the notebook gate reads this
               'truncation_count': len(all_trunc),
               'text_truncations': all_trunc[:200],

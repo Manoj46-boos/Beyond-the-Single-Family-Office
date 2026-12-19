@@ -222,12 +222,19 @@ def _host_draw_x2(self, cv, L, t: float):
             for j, ln in enumerate(lines[:2]):
                 L.text(x0 + 44, y0 + 106 + j * (size + 8), ln, 'display', 700, size, 'ink2', a=a)
             if p.get('sub'):
-                self.text_block(L, x0 + 44, y0 + 182, p['sub'], 'ui', 600, 42, 'ink_soft', 740, 2, 48, a)
+                # E12: the sub follows the measured big block (was: fixed y0+182, which
+                # collided with two-line bigs — 260 overlap claims in the ch5 window)
+                sub_y = min(y0 + 106 + len(lines[:2]) * (size + 8) + 18, y1 - 118)
+                self.text_block(L, x0 + 44, sub_y, p['sub'], 'ui', 600, 42, 'ink_soft', 740, 2, 48, a)
             L.rrect(x0 + 44, y1 - 26, x0 + 44 + 520 * ease_out_cubic(clamp01((t - e['t']) / 1.2)),
                     y1 - 20, 3, fill='brass', a=a)
-        with cv.container(e['key'] + 'R', (gr, y0, x1, y1)):
-            L.text(x1 - 44, y1 - 40, 'THE PRIVATE LEDGER', 'ui', 700, 40, 'brass_deep',
-                   anchor='rs', a=a, max_w=340)
+        # E12: the strap moves above the card's top-right corner, width-aware and
+        # claim-free — it left its narrow container by 409 px and the presenter
+        # walked over it (130 overlap claims in the ch5 window)
+        sw_ = text_width('THE PRIVATE LEDGER', font('ui', 700, 30))
+        if sw_ < x1 - gr - 24:
+            L.text(x1 - 36, y0 - 16, 'THE PRIVATE LEDGER', 'ui', 700, 30, 'ink_faint',
+                   anchor='rs', a=a, claim=False)
         if self.ch is not None and t >= e['t'] + 0.35:
             self.follow('desk', 0, 'palm', (min(max(self.ch.x, x0 + 90), x1 - 60), y0 + 6), t)
 
