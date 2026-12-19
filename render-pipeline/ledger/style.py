@@ -30,7 +30,7 @@ PAL = {
     'wall': (20, 28, 43), 'wall2': (29, 42, 61), 'wall3': (16, 22, 35),
     'ivory': (246, 241, 227), 'ivory2': (238, 231, 214), 'ivory3': (228, 219, 198),
     'brass': (201, 162, 39), 'brass_hi': (233, 200, 120), 'brass_deep': (143, 110, 18),
-    'ink': (27, 36, 51), 'ink2': (38, 48, 63), 'ink_soft': (90, 102, 120), 'ink_faint': (139, 148, 163),
+    'ink': (27, 36, 51), 'ink2': (38, 48, 63), 'ink_soft': (90, 102, 120), 'ink_faint': (112, 122, 140),
     'navy': (52, 68, 96), 'navy2': (62, 79, 108), 'navy3': (40, 52, 75), 'rim': (196, 206, 224),
     'up': (63, 175, 142), 'up_hi': (82, 201, 164), 'up_deep': (36, 122, 96),
     'down': (208, 112, 67), 'down_hi': (229, 138, 94), 'down_deep': (160, 78, 40),
@@ -378,9 +378,9 @@ def grain_overlay(seed: int = 7) -> Image.Image:
     if 'grain' in _bg_cache:
         return _bg_cache['grain']
     rng = np.random.default_rng(seed)
-    n = rng.normal(0, 5.2, (H // 2, W // 2)).astype(np.float32)
+    n = rng.normal(0, 7.4, (H // 2, W // 2)).astype(np.float32)   # H3: visible texture at feed size
     n = np.repeat(np.repeat(n, 2, axis=0), 2, axis=1)[:H, :W]
-    a = np.clip(np.abs(n) * 9, 0, 34).astype(np.uint8)
+    a = np.clip(np.abs(n) * 9, 0, 46).astype(np.uint8)
     rgb = np.where(n[..., None] > 0, 255, 0).astype(np.uint8) * np.ones((1, 1, 3), dtype=np.uint8)
     out = Image.fromarray(np.dstack([rgb, a]), 'RGBA')
     _bg_cache['grain'] = out

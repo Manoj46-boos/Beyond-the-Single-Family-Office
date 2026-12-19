@@ -24,8 +24,12 @@ MOODS = {
     'ch4': ('resolve', 2), 'ch5': ('nocturne', 1), 'ch6': ('focus', 0), 'ch7': ('gravity', 3),
     'close': ('dawn', 2),
 }
-BED_GAIN = 0.055          # ~ -25 dBFS: present but never over the voice
-DUCK = 0.72               # bed gain multiplier while the narrator speaks
+BED_GAIN = 0.105          # K2: was 0.055 (-25 dBFS) — the beds were inaudible under
+                          # speech; -19 dBFS peak keeps the score present, never masking
+DUCK = 0.45               # K2: was 0.72 — a -24 dB duck erased the beds; -8 dB keeps
+                          # the voice fully intelligible with the mood still audible
+CARD_BED = True           # K3/A2: the bed plays through the 2.2 s chapter cards
+                          # (was: silence for the whole card span at every chapter)
 CHORDS = [(73.42, 110.0, 146.83, 220.0), (58.27, 87.31, 116.54, 174.61),
           (87.31, 130.81, 174.61, 261.63), (65.41, 98.0, 130.81, 196.0)]
 BAR = 14.0
@@ -188,6 +192,17 @@ def build_audio_chunked(tl: T.Timeline, tap_events, beds_dir: str | None,
                         bed[a:b] += beds.segment(ch['id'], ch_start, b - a,
                                                  fade_in=(ch_start == 0),
                                                  fade_out=(g0 + b == e0))
+                    # K3/A2/U4: the chapter card (2.2 s before ch['start']) plays the
+                    # upcoming chapter's mood at a soft fade-in — no more dead air
+                    if CARD_BED and ch.get('card'):
+                        c0 = int(ch['card']['t'] * SR)
+                        c1 = s0
+                        a2, b2 = max(c0 - g0, 0), min(c1 - g0, n)
+                        if b2 > a2:
+                            seg = beds.segment(ch['id'], g0 + a2 - c0, b2 - a2, fade_in=(g0 + a2 == c0))
+                            bed[a2:b2] += seg * np.linspace(0.4, 1.0, b2 - a2, dtype=np.float32)
+                if CARD_BED and len(tl.chapters) > 1:
+                    pass  # (card spans handled above; the film's tail keeps its fade)
             else:
                 bed += _pad_segment(g0, n)
             env = _moving_max_env(np.abs(voice), int(SR * 0.25), env_carry)

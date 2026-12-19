@@ -549,5 +549,8 @@ def main(argv=None) -> int:
     return VR.main(argv)
 
 
+# ── the market-standard layer: the December 2026 review's flaw fixes + U1-U10 ──
+import ledger_market  # noqa: E402,F401  (must be imported LAST — every override here wins)
+
 if __name__ == '__main__':
     raise SystemExit(main())

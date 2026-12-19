@@ -244,11 +244,14 @@ def main(argv=None):
             if edge is not None and a.t_from < edge < t1:
                 cuts.add(edge)
     cuts = sorted(cuts)
-    jobs = [(i, cuts[i], cuts[i + 1], os.path.join(a.out, f'seg{i:02d}.mp4')) for i in range(len(cuts) - 1)]
+    # L4: per-run file names — concurrent/repeated renders into one out dir no
+    # longer overwrite each other's segments and reports
+    seg_names = [os.path.join(a.out, f'{a.name}_seg{i:02d}.mp4') for i in range(len(cuts) - 1)]
+    jobs = [(i, cuts[i], cuts[i + 1], seg_names[i]) for i in range(len(cuts) - 1)]
     t_start = time.time()
     with ProcessPoolExecutor(max_workers=min(a.workers, len(jobs)), initializer=_init_worker, initargs=(pkg,)) as ex:
         res = list(ex.map(_segment, jobs))
-    segs = os.path.join(a.out, 'segments.txt')
+    segs = os.path.join(a.out, f'{a.name}_segments.txt')
     with open(segs, 'w', encoding='utf-8') as fh:
         fh.write(''.join(f"file '{os.path.abspath(j[3])}'\n" for j in jobs))
     silent = os.path.join(a.out, 'video_silent.mp4')
@@ -277,14 +280,50 @@ def main(argv=None):
             fh.setnchannels(2), fh.setsampwidth(2), fh.setframerate(T.SR), fh.writeframes(pcm.tobytes())
         audio_peak = int(np.abs(pcm).max())
     final = os.path.join(a.out, f'{a.name}.mp4')
-    # BUGFIX: `-shortest` with `-c:v copy` truncated the video stream (a 20 s excerpt
-    # came out 11.87 s). The wav is built to exactly the film length, so the flag is
-    # removed; `-t` still caps both streams to the excerpt window.
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', silent, '-i', wav,
-                    '-ss', f'{a.t_from:.3f}', '-t', f'{t1 - a.t_from:.3f}',
-                    '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
-                    '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000',
+    # J1/U1: the trim moves to the INPUT side for both streams. Output-side
+    # `-ss/-t` with `-c:v copy` was dropping packets in ffmpeg 7.1 (a 35 s excerpt
+    # shipped 29.5 s of video against 35 s of audio; a 2 s render shipped zero
+    # streams). The wav is full-film length, so both inputs are trimmed to the
+    # excerpt window here.  U5: two-pass loudnorm to -16 LUFS (speech target;
+    # peaks under -1.5 dBTP), measured from this render's own wav.
+    try:
+        meas = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', wav,
+                               '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'],
+                              capture_output=True, text=True, check=True)
+        import re as _re
+        mj = _re.search(r'\{[^{}]*"input_i"[^{}]*\}', meas.stderr, _re.S)
+        af = 'loudnorm=I=-16:TP=-1.5:LRA=11'
+        if mj:
+            import json as _json
+            try:
+                mvals = _json.loads(mj.group(0))
+                af = ('loudnorm=I=-16:TP=-1.5:LRA=11'
+                      f':measured_I={mvals["input_i"]}:measured_TP={mvals["input_tp"]}'
+                      f':measured_LRA={mvals["input_lra"]}:measured_thresh={mvals["input_thresh"]}'
+                      ':linear=true')
+            except (KeyError, ValueError):
+                pass
+    except subprocess.CalledProcessError:
+        af = 'loudnorm=I=-16:TP=-1.5:LRA=11'
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error',
+                    '-ss', f'{a.t_from:.3f}', '-t', f'{t1 - a.t_from:.3f}', '-i', silent,
+                    '-ss', f'{a.t_from:.3f}', '-t', f'{t1 - a.t_from:.3f}', '-i', wav,
+                    '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
+                    '-af', af, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',
                     '-movflags', '+faststart', final], check=True)
+    # L1/U1: the ship gate probes the finished FILE (both streams, full video length)
+    probe = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,duration',
+                            '-of', 'json', final], capture_output=True, text=True)
+    streams = json.loads(probe.stdout).get('streams', [])
+    v_ok = [s for s in streams if s.get('codec_type') == 'video']
+    a_ok = [s for s in streams if s.get('codec_type') == 'audio']
+    final_probe = {'streams': len(streams),
+                   'video_s': round(float(v_ok[0]['duration']), 2) if v_ok else None,
+                   'audio_s': round(float(a_ok[0]['duration']), 2) if a_ok else None,
+                   'expected_s': round(t1 - a.t_from, 2), 'ok': False}
+    if v_ok and a_ok:
+        final_probe['ok'] = (abs(final_probe['video_s'] - final_probe['expected_s']) < 0.5
+                             and final_probe['audio_s'] >= final_probe['video_s'] - 0.1)
     with open(os.path.join(a.out, f'{a.name}.srt'), 'w', encoding='utf-8') as fh:
         fh.write(''.join(f'{n + 1}\n{srt_time(c[0] - a.t_from)} --> {srt_time(c[1] - a.t_from)}\n{c[2]}\n\n'
                          for n, c in enumerate(c for c in R._G['cues'] if a.t_from <= c[0] < t1)))
@@ -311,12 +350,20 @@ def main(argv=None):
               'violations': all_violations[:800],
               'segments': [{'from': r['from'], 'to': r['to'], 'frames': r['frames'],
                             'render_s': r['render_s'], 'ffmpeg': r['ffmpeg']} for r in res],
+              'final_file': final_probe,
               'upgrades': ['archivist-plus rig', 'camera v3 punch', 'entry wipe', 'light sweep',
                            'animated grain', 'verb library (grab/grip/lean)', 'beat engine v2',
                            'honest count-ups', 'rig repairs (tie/rim/stance/face/mouth)',
-                           'per-beat focus runs', 'layout violations surfaced']}
-    json.dump(report, open(os.path.join(a.out, 'render_report.json'), 'w', encoding='utf-8'), indent=1)
+                           'per-beat focus runs', 'layout violations surfaced',
+                           'market layer (review fixes + U1-U10)']}
+    report_path = os.path.join(a.out, f'{a.name}_render_report.json')
+    json.dump(report, open(report_path, 'w', encoding='utf-8'), indent=1)
+    json.dump(report, open(os.path.join(a.out, 'render_report.json'), 'w', encoding='utf-8'), indent=1)  # legacy name
     print(json.dumps({k: v for k, v in report.items() if k not in ('segments', 'violations')}))
+    # the gate: never report success for a film whose file is broken or truncated
+    if not final_probe['ok']:
+        print('SHIP GATE FAILED: final MP4', final_probe)
+        return 1
     return 0 if all(r['ffmpeg'] == 0 for r in res) else 1
 
 

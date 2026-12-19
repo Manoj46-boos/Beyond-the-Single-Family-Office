@@ -165,8 +165,13 @@ def main(argv=None):
     with wave.open(wav, 'wb') as fh:
         fh.setnchannels(2), fh.setsampwidth(2), fh.setframerate(T.SR), fh.writeframes(pcm.tobytes())
     final = os.path.join(a.out, f'{a.name}.mp4')
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', silent, '-i', wav, '-ss', f'{a.t_from:.3f}', '-t', f'{t1 - a.t_from:.3f}',
-                    '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', final], check=True)
+    # J1/U1: input-side trim for both streams — output-side -ss/-t with `-c:v copy`
+    # dropped packets in ffmpeg 7.1 (empty files / truncated video).  U5: loudnorm.
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error',
+                    '-ss', f'{a.t_from:.3f}', '-t', f'{t1 - a.t_from:.3f}', '-i', silent,
+                    '-ss', f'{a.t_from:.3f}', '-t', f'{t1 - a.t_from:.3f}', '-i', wav,
+                    '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+                    '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-movflags', '+faststart', final], check=True)
     with open(os.path.join(a.out, f'{a.name}.srt'), 'w', encoding='utf-8') as fh:
         fh.write(''.join(f'{n + 1}\n{srt_time(c[0] - a.t_from)} --> {srt_time(c[1] - a.t_from)}\n{c[2]}\n\n'
                          for n, c in enumerate(c for c in _G['cues'] if a.t_from <= c[0] < t1)))
