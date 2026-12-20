@@ -795,7 +795,7 @@ def _caption_boost(img, t: float):
         bl_w = max(bl_w, wln)
     px0, px1 = (W - bl_w) / 2 - pad_x, (W + bl_w) / 2 + pad_x
     py0 = max(y0 - size * 0.98 - pad_y, 842.0)      # F16: floor above the source descenders
-    py1 = y0 + (len(lines[:3]) - 1) * lead + size * 0.34 + pad_y
+    py1 = min(y0 + (len(lines[:3]) - 1) * lead + size * 0.34 + pad_y, 1008.0)
     d.rounded_rectangle([px0, py0, px1, py1], radius=16, fill=(29, 42, 61, 236))
     for li, ln in enumerate(lines[:3]):
         parts = ln.split()

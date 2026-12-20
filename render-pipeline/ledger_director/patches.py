@@ -34,8 +34,7 @@ from ledger_premium.scenes_fix import plan_for_fixed, pulse_shake
 def fit_stacked_abs(text: str, family: str, weight: int, size: int, max_w: float, top: float,
                     h: float, floor: int = 30) -> tuple[int, list[str]]:
     """`top` is the absolute baseline of the first line; `h` is the ABSOLUTE bottom."""
-    bottom = top + h if h < 2000 else h          # tolerate both conventions
-    bottom = h if h > top else top + h
+    bottom = h if h > top else top + h            # single convention: h is the absolute bottom
     for s in range(size, floor - 1, -2):
         f = font(family, weight, s)
         lines = wrap(text, f, max_w)

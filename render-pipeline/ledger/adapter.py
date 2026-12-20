@@ -166,7 +166,7 @@ def statCards(run, p):
 def costCurve(run, p):
     pct = {a: v for a, v in p['points']}
     return {'kind': 'curve', 'title': p.get('title'), 'source': p.get('source'), 'points': p['points'], 'band': p.get('band'),
-            'yLabel': p.get('yLabel'), 'xLabel': p.get('xLabel'),
+            'yLabel': p.get('yLabel'), 'xLabel': ((p.get('xLabel') or '') + (' · log scale' if p.get('xLabel') else '')),
             'marks': [dict(m, value=pct.get(m['at'], 1.0)) for m in p.get('marks', [])]}
 
 

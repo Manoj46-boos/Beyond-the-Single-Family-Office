@@ -723,7 +723,7 @@ def _build_grain_market():
     import numpy as np
     for seed in (11, 23, 37, 41):
         rng = np.random.default_rng(seed)
-        n = rng.normal(0, 7.6, (H // 2, W // 2, 1)).astype(np.int16)   # H3: visible texture
+        n = rng.normal(0, 2.0, (H // 2, W // 2, 1)).astype(np.int16)   # A2: texture kept, bitrate sane
         n = np.repeat(np.repeat(n, 2, axis=0), 2, axis=1)[:H, :W]
         UP._GRAIN_ADD.append(n)
 

@@ -396,7 +396,7 @@ def _bars_draw_x2(self, cv, L, t: float):
             cv.claim(e['key'] + '-plate', prect)
             with cv.container(e['key'] + '-plate', prect):
                 L.rrect(prect[0], prect[1], prect[2], prect[3], 8, fill='ivory', a=0.96)
-                L.text((x0 + x1) / 2, top - 34, b['tag'], 'ui', 600, 40, 'brass_deep', anchor='ms',
+                L.text((x0 + x1) / 2, top - 36, b['tag'], 'ui', 600, 44, 'brass_deep', anchor='ms',
                        a=0.95)
     if self.stat:
         e = self.els[-1]
@@ -426,7 +426,7 @@ def _curve_draw_x2(self, cv, L, t: float):
         gy = self.yp(gv)
         if self.Y0 - 6 <= gy <= self.Y1 + 6:
             L.line([(self.X0, gy), (self.X1, gy)], 'ink_faint', width=2, a=0.14)
-            L.text(self.X0 - 12, gy + 15, f'{gv}%', 'ui', 600, 40, 'ink_faint', anchor='rs', a=0.8)
+            L.text(self.X0 - 12, gy + 15, f'{gv}%', 'ui', 600, 44, 'ink_faint', anchor='rs', a=0.8)
     for a, lab in ((5, '$5M'), (10, '$10M'), (20, '$20M'), (50, '$50M'), (100, '$100M'), (250, '$250M'),
                    (500, '$500M'), (1000, '$1B')):
         L.text(self.xp(a), self.Y1 + 52, lab, 'ui', 600, 40, 'muted', anchor='ms', key=f'tick{a}')

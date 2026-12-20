@@ -234,6 +234,10 @@ def build_audio_chunked(tl: T.Timeline, tap_events, beds_dir: str | None,
             # write NaN samples into the wav.
             out = np.nan_to_num(out, nan=0.0, posinf=32767.0 / 32768.0, neginf=-32767.0 / 32768.0)
             peak = max(peak, float(np.abs(out).max()))
-            st = np.clip(np.stack([out, out], axis=1) * 32768.0, -32768, 32767).astype(np.int16)
+            stx = np.stack([out, out], axis=1)
+            cpeak = float(np.abs(stx).max())
+            if cpeak > 0.98:                     # A4: soft ceiling, no hard clip
+                stx = stx * (0.98 / cpeak)
+            st = np.clip(stx * 32768.0, -32768, 32767).astype(np.int16)
             fh.writeframes(st.tobytes())
     return {'peak': int(peak * 32768), 'mode': ('sf2-beds' if beds.ok else 'sine-pad')}

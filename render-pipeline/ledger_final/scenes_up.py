@@ -587,7 +587,7 @@ def _text_block_final(self, L, x: float, y: float, text: str, family: str, weigh
         f = font(family, weight, s2)
     lines = wrap(text, f, max_w)               # uncapped: no ellipsis, full text
     if len(lines) > max_lines and s2 <= 28:
-        lines = lines[:max_lines + 1]          # last resort at the floor: one extra line, no loss
+        lines = lines[:max_lines]              # hard box: no line may leave its container
     step = step or s2 * 1.2
     for i, ln in enumerate(lines):
         L.text(x, y + i * step, ln, family, weight, s2, color, a=a, anchor=anchor)

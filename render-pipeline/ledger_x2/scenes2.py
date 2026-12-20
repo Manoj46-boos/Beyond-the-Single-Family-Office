@@ -427,7 +427,7 @@ def _chapter_draw_x2(self, cv, t_abs: float):
     L.text(BOARD_X1, 300, f"{self.card['index']:02d}", 'ui', 800, 220, 'ink_soft', anchor='rs', a=k)
     L.text(660, 400, f"CHAPTER {self.card['index']} OF 9", 'ui', 800, 40, 'brass_hi', a=k)
     size, lines = fit_size(self.card['title'], 'display', 700, 108, BOARD_X1 - 660, floor=84)
-    k2 = ramp(t, 0.35, 0.7)
+    k2 = ramp(t, 0.2, 0.55)
     for j, ln in enumerate(lines[:2]):
         L.text(660, 490 + j * (size + 14) + (1 - k2) * 20, ln, 'display', 700, size, 'ivory', a=k2)
     ry = 490 + len(lines[:2]) * (size + 14) - 34
@@ -452,7 +452,6 @@ def _chapter_draw_x2(self, cv, t_abs: float):
             L.rrect(660, 736, 676, 792, 3, fill='brass', a=ks)
             L.text(694, 778, strap, 'ui', 700, s1, 'muted', a=ks, max_w=BOARD_X1 - 694)
     L.commit()
-    cv.frame.alpha_composite(self.grain)
 
 
 ChapterCard.draw = _chapter_draw_x2
