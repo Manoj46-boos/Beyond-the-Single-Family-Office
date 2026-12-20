@@ -64,8 +64,10 @@ def _scene_draw(self, cv, t_abs: float):
 
 Scene.draw = _scene_draw
 
-for cls in (StatementScene, PresenterScene):
-    cls.presenter = _make_presenter_plus
+# F-01 fix (review): these two lines froze the 2D factory as class attributes on
+# StatementScene and PresenterScene, shadowing every later Scene.presenter patch —
+# including ledger3d.integrate's 3D factory. Both classes inherit Scene.presenter
+# (set above), which is the correct and patchable path. Guarded by test_contract.py.
 
 _OrigChapterCardInit = ChapterCard.__init__
 

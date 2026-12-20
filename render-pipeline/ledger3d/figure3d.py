@@ -199,8 +199,8 @@ class Archivist3D(_BASE):
         knee, foot = ik3(hip, (hip[0] + dx / raw * dc, hip[1] + dy / raw * dc, ankle[2]),
                          l1, l2, (0.0, 0.0, 1.0), 1.0)
         toe = (foot[0] + f * 34 * s, foot[1] + 2 * s, foot[2])
-        capsule(d, cam, hip, knee, 10.5 * s, PAL['navy2'] if i == 0 else PAL['navy3'], alpha_v, key_k=0.30)
-        capsule(d, cam, knee, foot, 9.5 * s, PAL['navy2'] if i == 0 else PAL['navy3'], alpha_v, key_k=0.26)
+        capsule(d, cam, hip, knee, 10.5 * s, PAL['navy'], alpha_v, key_k=0.20, rim_w=0.34)
+        capsule(d, cam, knee, foot, 9.5 * s, PAL['navy'], alpha_v, key_k=0.17, rim_w=0.34)
         capsule(d, cam, foot, toe, 6.5 * s, PAL['oxblood2'], alpha_v, key_k=0.30, rim=False)
         if ft['lift'] < 1.0:                     # contact darkening under a planted foot
             psh = []
@@ -221,9 +221,9 @@ class Archivist3D(_BASE):
         elbow, hand = ik3(sh, hand3, l1, l2, bend_ref=(0.0, 1.0, 0.0), bend_sign=1.0)
         if (elbow[0] - sh[0]) * f < -14 * s:                 # keep the elbow on its own side
             elbow = (sh[0] - 14 * s * f, elbow[1], elbow[2])
-        sleeve = PAL['navy2'] if i == 0 else PAL['navy3']
-        capsule(d, cam, sh, elbow, 9.5 * s, sleeve, alpha_v, key_k=0.34)
-        capsule(d, cam, elbow, hand, 7.5 * s, sleeve, alpha_v, key_k=0.30)
+        sleeve = PAL['navy']                       # F-2: one suit ink, no washed limbs
+        capsule(d, cam, sh, elbow, 9.5 * s, sleeve, alpha_v, key_k=0.22)
+        capsule(d, cam, elbow, hand, 7.5 * s, sleeve, alpha_v, key_k=0.19)
         # elbow joint cap
         disc(d, cam, elbow, 4.2 * s, sleeve, alpha_v, key_k=0.2)
         # ivory cuff at the wrist

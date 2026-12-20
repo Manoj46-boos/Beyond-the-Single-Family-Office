@@ -99,6 +99,9 @@ def _beats(self, t: float):
             act.setdefault('repulses', []).append(t)
             act['pop_t'] = t
     elif kind == 'gesture':
+        gx0, gy0, gx1, gy1 = act['rect']
+        if (gx1 - gx0) < 10 or (gy1 - gy0) < 10:
+            return                    # R-B01: never gesture at a degenerate rect (grammar B)
         if t - self.last_gesture > 2.3:
             again = dict(act, t=t + TAP_HIT, g=False)
             again['pop_t'] = act.get('pop_t', act['t'])
@@ -110,9 +113,13 @@ def _beats(self, t: float):
             x0, y0, x1, y1 = e2['rect']
             ch.look_at((x0 + x1) / 2, (y0 + y1) / 2)
     elif kind == 'walk':
-        target = 310.0 if getattr(self, '_beat_i', 0) % 4 == 0 else CLOSE_X
-        if abs(ch.x - target) > 40:
-            ch.walk_to(target, ch.t, 1.15)
+        # U-08 (review): beat-engine walks are retired on every scene — planted feet read
+        # better than feet that slide along one flat line (the 3D legs solve on the screen
+        # plane). The slot is replaced by a re-present gesture so the moment still changes.
+        if t - self.last_gesture > 2.3 and act['t'] <= t:
+            again = dict(act, t=t + TAP_HIT, g=False)
+            again['pop_t'] = act.get('pop_t', act['t'])
+            self.interact(again)
 
 
 def _tick(self, t: float):

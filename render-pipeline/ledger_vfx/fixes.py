@@ -311,8 +311,11 @@ def _ghosts_vfx(self, cv, L, t: float):
             if not lab:
                 continue                        # F-08: no label, no plate
             a = 0.85 + 0.05 * math.sin(t * 2.0 + x0)
-            L.rrect(x0, y0, x1, y1, 14, fill='ivory', a=0.24)   # F-11: brighter plate
+            L.rrect(x0, y0, x1, y1, 14, fill='ivory', a=0.34)   # U-5: brighter plate
             L.rrect(x0, y0, x1, y1, 14, outline='rim', width=2, a=0.5)
+            if kind == 'grid':
+                continue    # R-B03 (round 2): grid tiles already carry their faint title;
+                #               a second label on the same plate doubled the word on screen
             if y1 - y0 >= 56:
                 size = 40
                 f = font('ui', 700, size)
@@ -324,7 +327,9 @@ def _ghosts_vfx(self, cv, L, t: float):
                     lls = lls[:max(1, int((y1 - y0 - 24) / (size * 1.15)))]
                 ly = (y0 + y1) / 2 + 14 - (len(lls) - 1) * size * 0.6
                 for ln in lls:
-                    L.text(x0 + 24, ly, ln, 'ui', 700, size, 'ivory2', a=a, claim=False)
+                    # U-5 (round 2): on a 34%-alpha plate over the navy wall the readable
+                    # ink is BRIGHT (ivory), not dark — dark ink had ~1.2:1 contrast.
+                    L.text(x0 + 24, ly, ln, 'ui', 700, size, 'ivory', a=a, claim=False)
                     ly += size * 1.15
         return
     BOOST._ghosts_boost(self, cv, L, t)         # any kind added later keeps its grammar

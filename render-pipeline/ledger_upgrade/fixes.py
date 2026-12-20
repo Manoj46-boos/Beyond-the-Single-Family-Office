@@ -358,10 +358,16 @@ _OrigStatementBuildFix = StatementScene.build
 
 def _statement_build2(self):
     _OrigStatementBuildFix(self)
-    self.ch = ArchivistPlus(2040.0, GROUND, 1.3, -1)
-    self.ch.move_from, self.ch.move_to, self.ch.move_t0, self.ch.move_dur = 2040.0, 1620.0, self.t2 - 1.2, 0.95
-    self.ch.feet[0]['plant'] = self.ch.feet[0]['from'] = self.ch.feet[0]['to'] = 2040.0 + 44
-    self.ch.feet[1]['plant'] = self.ch.feet[1]['from'] = self.ch.feet[1]['to'] = 2040.0 - 44
+    # F-01 fix (review): this used to hard-assign `self.ch = ArchivistPlus(2040.0, ...)`,
+    # overwriting the 3D character the later factory chain had built (statement beats
+    # rendered with NO figure). Re-stage through the presenter factory instead: same
+    # walk-in from off-frame right, same delayed start, but the factory decides the class.
+    self.presenter(1620.0, 1.3, facing=-1, enter_from=2120.0, dur=0.95)
+    if self.ch is not None:
+        self.ch.move_t0 = max(0.05, getattr(self, 't2', 1.9) - 1.2)
+        self.ch.move_from, self.ch.move_to = 2120.0, 1620.0
+        self.ch.feet[0]['plant'] = self.ch.feet[0]['from'] = self.ch.feet[0]['to'] = 2120.0 + 44
+        self.ch.feet[1]['plant'] = self.ch.feet[1]['from'] = self.ch.feet[1]['to'] = 2120.0 - 44
 
 
 StatementScene.build = _statement_build2

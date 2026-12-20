@@ -141,40 +141,10 @@ def _scene_draw_boost(self, cv, t_abs: float):
         self.ch.draw(L, claim_key='presenter')
     self.source(L, t)
     L.commit()
-    # x2 tail kept: mid-chapter UP NEXT chip, stage column, 2-3 lines at 40 px
-    ch = getattr(self.run, 'chapter', None)
-    tl = R._G.get('tl')
-    if ch is None or tl is None:
-        return
-    cur = next((c for c in tl.chapters if c['id'] == ch['id']), None)
-    if cur is None or 'start' not in cur or 'end' not in cur:
-        return
-    mid = (cur['start'] + cur['end']) / 2.0
-    if not (mid <= t_abs < mid + 3.2):
-        return
-    nxt = next((c for c in tl.chapters if c['index'] == cur['index'] + 1), None)
-    if nxt is None:
-        return
-    uchip = clamp01((t_abs - mid) / 0.4) * clamp01((mid + 3.2 - t_abs) / 0.4)
-    L2 = cv.layer()
-    label = 'UP NEXT  ·  ' + nxt['title'].upper()
-    # never ellipsise (P-3): fit the whole label by shrinking, then wrap at that size
-    fsize, lines = 40, None
-    for s_try in (40, 38, 36, 34, 32, 30):
-        f_try = font('ui', 800, s_try)
-        ls_try = wrap(label, f_try, 424)            # no max_lines -> no '…' is ever added
-        if len(ls_try) <= 3 and max(text_width(x, f_try) for x in ls_try) <= 424:
-            fsize, lines = s_try, ls_try
-            break
-    if lines is None:
-        fsize, lines = 30, wrap(label, font('ui', 800, 30), 424)
-    hh = 46 + (len(lines) - 1) * 40
-    L2.rrect(96, 46, 560, 46 + hh, 10, fill='navy', outline='brass', width=3, a=0.92 * uchip)
-    yy = 46 + (hh - len(lines) * 40) / 2 + 30          # centred block: all baselines inside
-    for ln in lines:
-        L2.text(118, yy, ln, 'ui', 800, fsize, 'brass_hi', a=uchip, claim=False)
-        yy += 40
-    L2.commit()
+    # U-9 (review): the mid-chapter UP NEXT chip is retired — it was a fourth text system
+    # competing with kicker/chrome/source/caption. The chapter card strap already carries
+    # "UP NEXT · <next chapter>", so the open loop survives there (How Money Works keeps
+    # one chrome system per frame).
 
 
 Scene.draw = _scene_draw_boost
@@ -482,7 +452,7 @@ def _ghosts_boost(self, cv, L, t: float):
             if x1 - x0 < 60 or y1 - y0 < 44:
                 continue
             a = 0.55 + 0.05 * math.sin(t * 2.0 + x0)             # A-03: labels must be READABLE
-            L.rrect(x0, y0, x1, y1, 14, fill='ivory', a=0.16)    # plate, not a hole
+            L.rrect(x0, y0, x1, y1, 14, fill='ivory', a=0.30)    # plate, not a hole (U-5 lift)
             L.rrect(x0, y0, x1, y1, 14, outline='rim', width=2, a=0.35)
             lab = _ghost_label_for(self, e)
             if lab and y1 - y0 >= 56:
@@ -496,7 +466,7 @@ def _ghosts_boost(self, cv, L, t: float):
                     lls = lls[:max(1, int((y1 - y0 - 24) / (size * 1.15)))]
                 ly = (y0 + y1) / 2 + 14 - (len(lls) - 1) * size * 0.6
                 for ln in lls:
-                    L.text(x0 + 24, ly, ln, 'ui', 700, size, 'muted', a=a, claim=False)
+                    L.text(x0 + 24, ly, ln, 'ui', 700, size, 'ivory', a=a, claim=False)
                     ly += size * 1.15
         return
     # A-03: every kind is handled above — the dashed-hole previews are retired

@@ -446,8 +446,11 @@ def _scene_draw2(self, cv, t_abs: float):
 
 
 Scene.draw = _scene_draw2
-for _cls in (PresenterScene,):
-    _cls.presenter = _cls.presenter  # (presenter factory already patched by scenes_fix)
+# F-01 fix (review): the old `for _cls in (PresenterScene,): _cls.presenter = _cls.presenter`
+# line FROZE the then-current factory as a class attribute on PresenterScene, which shadowed
+# every later Scene.presenter patch — including ledger3d.integrate's 3D factory — so host
+# beats rendered with a stub-drawn (invisible) character. PresenterScene inherits
+# Scene.presenter; the freeze line is gone. Guarded by test_contract.py.
 
 # ── U-11: readability floor 38, dimmed rows 0.75, two-tone detail ────────────
 def _row3(self, L, e: dict, it: dict, t: float, a: float):

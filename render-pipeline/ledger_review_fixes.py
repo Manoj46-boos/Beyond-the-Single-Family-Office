@@ -397,8 +397,12 @@ def _apply():
 
     # ── R11 / F-26: the lock-up bar gets ONE denominator ──────────────────────────
     def _lockup_review(run, p):
+        # R-B03 (round 3): p['quote'] already carries its own curly quotes; wrapping it
+        # again produced ““more a trickle…” on screen. Wrap only when missing.
+        q = p['quote']
+        kicker = q if q.startswith('\u201c') else ('\u201c' + q + '\u201d')
         return {'kind': 'stat', 'title': p.get('title'),
-                'kicker': ('\u201c' + p['quote'] + '\u201d'),
+                'kicker': kicker,
                 'cards': [p['stat'], p['stat2']],
                 'bar': {'pct': float(p['stat']['big'].rstrip('%')),
                         'label': f'of {p["companies"]:,} buyout-backed companies',

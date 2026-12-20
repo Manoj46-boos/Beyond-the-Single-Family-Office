@@ -58,7 +58,11 @@ def _tick(self, t: float):
                 self.events.append((t_abs, 'cue-pop'))
 
     # ── B1: the presenter never covers data ──────────────────────────────────
-    if run.kind in _STAGE_KINDS_EXEMPT:
+    # F-01 fix (review round 2): the exemption must key off the SCENE kind, not the
+    # beat type — companyReframe/vfoAssembly beats have type 'host'-adjacent ids but
+    # plan kind 'statement' (staged at the rule by design); the old type check let the
+    # 2D clamp yank the staged 3D figure to x=130, half off-frame.
+    if self.plan.get('kind') in _STAGE_KINDS_EXEMPT or run.kind in _STAGE_KINDS_EXEMPT:
         return
     k = ch.scale
     px0, px1 = ch.x - 84 * k, ch.x + 84 * k

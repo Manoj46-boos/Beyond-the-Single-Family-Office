@@ -33,7 +33,14 @@ def _bars_draw_x(self, cv, L, t: float):
         a = (0.2 + 0.8 * clamp01((t - e['t'] + 0.2) / 0.4)) if t >= e['t'] - 0.2 else 0.0
         dim = 0.75 if (act != i and t > e['t'] + 3) else 1.0
         u = clamp01((t - e.get('pop_t', e['t'])) / 0.9)
-        vlab = max(0.0, p['bars'][i]['value'] * ease_out_back(u, 0.9))   # SAME easing as the bar
+        # U-7 (review): script-STATED facts snap to their true value from the first visible
+        # frame — a paused/scrubbed frame must never show a false number. Count-ups stay
+        # for computed/tier values only. The bar still grows on its own easing.
+        _FACT_BAR_KINDS = ('barsCompare', 'directShift', 'personnelBar', 'adoptionJump')
+        if getattr(self.run, 'kind', '') in _FACT_BAR_KINDS:
+            vlab = float(p['bars'][i]['value'])
+        else:
+            vlab = max(0.0, p['bars'][i]['value'] * ease_out_back(u, 0.9))   # SAME easing as the bar
         unit = '%' if b.get('fmt') == '{}%' else (b.get('unit') or '')
         lab = PR._fmt_val(vlab)[:-1] + unit if unit else PR._fmt_val(vlab)
         if a > 0 and h > 0:
@@ -45,7 +52,10 @@ def _bars_draw_x(self, cv, L, t: float):
                     vs = 60
                     while vs > 40 and text_width(lab, font('ui', 800, vs)) > x1 - x0 - 20:
                         vs -= 2
-                    L.text((x0 + x1) / 2, top + 46, lab, 'ui', 800, vs, 'ivory', anchor='ms', a=a * dim)
+                    # U-7/R-B03 (round 2): ivory on the light 'muted' fill was ~1.1:1 —
+                    # muted bars take dark ink; saturated fills keep ivory.
+                    _lab_col = 'ink2' if b.get('tone') == 'muted' else 'ivory'
+                    L.text((x0 + x1) / 2, top + 46, lab, 'ui', 800, vs, _lab_col, anchor='ms', a=a * dim)
             if h < 80:
                 L.text((x0 + x1) / 2 + 130, top - 24, lab, 'ui', 800, 44,
                        tone_col(b.get('tone'), 'wall'), anchor='ms', a=a * dim)

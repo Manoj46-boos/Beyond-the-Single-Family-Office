@@ -94,6 +94,23 @@ try:
 except Exception:  # noqa: BLE001
     pass
 
+# F-01 belt-and-braces (review): whatever the 20-layer chain did at build time, any live
+# character that still lacks a 3D draw is converted to the 3D Archivist at frame time.
+def _as_3d(ch):
+    if ch is not None and not hasattr(ch, 'draw3d'):
+        ch.__class__ = Archivist3D
+        ch.z = 90.0
+        ch.target_z = BOARD_Z
+        k = ch.scale
+        for i, sgn in ((0, 1), (1, -1)):
+            ft = ch.feet[i]
+            ft['plant'] = ft['from'] = ft['to'] = ch.x + sgn * 15 * k
+    return ch
+
+# ledger_pulse: the retention/moment layer (visible event <= 3 s, micro-punches,
+# accent flashes, unified grade, hook impact FX, presence sampler). Applied LAST.
+import ledger_pulse as PULSE  # noqa: E402
+
 _G: dict = {}
 
 # ── 3D camera v2: settle-in, dolly punch per reveal, continuous drift (B2) ───
@@ -113,9 +130,18 @@ def _camera_for(tl, t: float) -> Cam3D:
     eye_z = base_z * (1.06 - 0.06 * u)
     for (t0, dur) in wins:
         eye_z = punch_window(t_rel, t0, dur, eye_z, 0.05)
+    # B-02 (review): pulse moments — a 4.5% micro-dolly on every scheduled moment so the
+    # frame changes composition, not just drift, between reveals.
+    sc_i = R._G.get('scenes', {}).get(i)
+    for (t0, dur) in PULSE.punch_windows(i, sc_i, t_rel, wins):
+        eye_z = punch_window(t_rel, t0, dur, eye_z, 0.045)
+    shake = PULSE.shake_amp(i, t_rel)
     # continuous drift: the frame never freezes (B2; rubric #10 change every 3-5 s)
     dx = 14.0 * math.sin(t_rel * 0.37) + 16.0 * (t_rel / max(run.dur, 1e-3))
     dy = 8.0 * math.sin(t_rel * 0.29 + 1.7)
+    if shake:
+        dx += shake[0]
+        dy += shake[1]
     cx_eye = 960.0 - dx * 0.6
     cy_eye = 526.0 + dy * 0.5
     return Cam3D((cx_eye, cy_eye, eye_z), (cx_eye, cy_eye, BOARD_Z), 42.0)
@@ -138,11 +164,14 @@ def frame_up_3d(tl, t: float, chrome: bool = True) -> Image.Image:
     img = cv.rgb()
     d = ImageDraw.Draw(img)
     ch = getattr(card, 'ch', None) if card is not None else getattr(sc, 'ch', None)
+    ch = _as_3d(ch)                             # F-01: no survivor of the patch chain stays 2D
     if ch is not None and hasattr(ch, 'draw3d'):
         ch.t3d = t                              # tie/sway clock
         ch.draw3d(d, cam)
         if sc is not None:
             draw_touch_dust(d, cam, ch, t)      # FX: contact motes (rubric #8)
+    if sc is not None:
+        PULSE.hook_fx(d, cam, tl, t)            # U-12: opening slam impact (ring + motes)
     if chrome:
         if card is None and sc is not None and getattr(sc, 'plan', {}).get('kind') not in ('statement', 'end'):
             chp = next((c for c in tl.chapters if c['start'] <= t < c['end']), tl.chapters[-1])
@@ -157,7 +186,7 @@ def frame_up_3d(tl, t: float, chrome: bool = True) -> Image.Image:
 
 
 def frame_final_3d(tl, t: float, chrome: bool = True) -> Image.Image:
-    return RU._grain(frame_up_3d(tl, t, chrome), t)
+    return RU._grain(PULSE.grade(frame_up_3d(tl, t, chrome)), t)
 
 
 RU.frame_up = frame_up_3d

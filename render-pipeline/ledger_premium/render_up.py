@@ -207,12 +207,27 @@ def _segment(job):
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     t_start = time.time()
     violations = []                               # G-20: the claim log reaches the render report
+    presence_fail = []                            # U-02: the presenter must be ON SCREEN
     from ledger_upgrade.production import LAST_CV
+    import ledger_pulse as _PULSE
+    from bisect import bisect_right as _br
+    _starts = [r.start for r in tl.runs]
     for i in range(f0, f1):
-        ff.stdin.write(frame_final(tl, i / FPS).tobytes())
+        img = frame_final(tl, i / FPS)
+        ff.stdin.write(img.tobytes())
         if LAST_CV and LAST_CV[0].violations:
             for v in LAST_CV[0].violations:
                 violations.append([round(i / FPS, 2), v])
+        if i % FPS == 0:                          # U-02: sample presence at 1 Hz
+            _t = i / FPS
+            _ri = _br(_starts, _t) - 1
+            _sc = R.scene_at(tl, _t)
+            # statement beats walk in at their punch word (sc.t2); sample after the walk
+            _settled = max(2.2, getattr(_sc, 't2', 1.9) + 1.3)
+            if _t - tl.runs[_ri].start > _settled:
+                _probe = _PULSE.probe_without_figure(lambda tt: frame_final(tl, tt), _t)
+                if _PULSE.presence_fail(img, _probe):
+                    presence_fail.append(round(_t, 2))
     ff.stdin.close()
     rc = ff.wait()
     events = sorted((tt, m) for sc in list(R._G['scenes'].values()) + list(R._G['cards'].values())
@@ -221,6 +236,7 @@ def _segment(job):
             'render_s': round(time.time() - t_start, 1), 'ffmpeg': rc,
             'taps': [(round(tt, 3), m) for tt, m in events],
             'violations': violations,
+            'presence': presence_fail,
             'trunc': list(_FX.TRUNCATIONS[n_trunc0:])}   # P-1: truncations reach the report
 
 
@@ -366,6 +382,7 @@ def main(argv=None):
         frame_final(tl, run.start + run.dur * 0.62, chrome=False).save(thumb_path, quality=92)
     frames = sum(r['frames'] for r in res)
     all_trunc = [s for r in res for s in r.get('trunc', [])]      # P-1: from every worker
+    all_presence = [t for r in res for t in r.get('presence', [])]   # U-02: from every worker
     report = {'duration_s': round(t1 - a.t_from, 2), 'frames': frames, 'size': f'{W}x{H}', 'fps': FPS,
               'taps': len(touch_taps), 'aim_taps': len(aim_taps),
               'render_s': round(time.time() - t_start, 1),
@@ -377,6 +394,8 @@ def main(argv=None):
               'text_truncations': all_trunc[:200],
               'layout_violations': len(all_violations),
               'violations': all_violations[:800],
+              'presence_failures': all_presence[:100],   # U-02: sample frames with no figure
+              'presence_failures_count': len(all_presence),
               'segments': [{'from': r['from'], 'to': r['to'], 'frames': r['frames'],
                             'render_s': r['render_s'], 'ffmpeg': r['ffmpeg']} for r in res],
               'final_file': final_probe,
@@ -392,6 +411,10 @@ def main(argv=None):
     # the gate: never report success for a film whose file is broken or truncated
     if not final_probe['ok']:
         print('SHIP GATE FAILED: final MP4', final_probe)
+        return 1
+    if all_presence:                                 # U-02 gate: the subject must be on screen
+        print('SHIP GATE FAILED: %d sampled frame(s) with no presenter on screen '
+              '(first: %s)' % (len(all_presence), all_presence[:3]))
         return 1
     return 0 if all(r['ffmpeg'] == 0 for r in res) else 1
 
